@@ -4,7 +4,7 @@ export default defineAppConfig({
     'pages/goals/index',
     'pages/ai/index',
     'pages/stats/index',
-    'pages/share/index'
+    'pages/fruits/index'
   ],
   window: {
     backgroundTextStyle: 'light',
@@ -31,12 +31,6 @@ export default defineAppConfig({
         selectedIconPath: './assets/tabbar/target-active.png'
       },
       {
-        pagePath: 'pages/share/index',
-        text: '分享',
-        iconPath: './assets/tabbar/share.png',
-        selectedIconPath: './assets/tabbar/share-active.png'
-      },
-      {
         pagePath: 'pages/ai/index',
         text: 'AI助手',
         iconPath: './assets/tabbar/sparkles.png',
@@ -47,6 +41,12 @@ export default defineAppConfig({
         text: '统计',
         iconPath: './assets/tabbar/chart-bar-big.png',
         selectedIconPath: './assets/tabbar/chart-bar-big-active.png'
+      },
+      {
+        pagePath: 'pages/fruits/index',
+        text: '果实',
+        iconPath: './assets/tabbar/trophy.png',
+        selectedIconPath: './assets/tabbar/trophy-active.png'
       }
     ]
   }

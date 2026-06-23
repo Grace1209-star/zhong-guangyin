@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Calendar } from '@/components/ui/calendar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Check, Flame } from 'lucide-react-taro'
+import { Check, Flame, Leaf } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import GreetingHeader from '@/components/greeting-header'
 import type { FC } from 'react'
@@ -25,8 +25,10 @@ interface Goal {
   name: string
   category: string
   seedType: string
-  completedDays: number
+  completedDays: number  // 累计打卡天数（花盆进度）
+  streakDays: number     // 连续打卡天数（火苗）
   targetDays: number
+  status: string
 }
 
 const CalendarPage: FC = () => {
@@ -34,7 +36,6 @@ const CalendarPage: FC = () => {
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
   const [loading, setLoading] = useState(true)
-  const [streakDays, setStreakDays] = useState(0)
   const [wateringGoalId, setWateringGoalId] = useState<number | null>(null)
   const [showWaterAnimation, setShowWaterAnimation] = useState(false)
 
@@ -69,17 +70,6 @@ const CalendarPage: FC = () => {
       
       if (goalsRes.data?.code === 200) {
         setGoals(goalsRes.data.data || [])
-      }
-
-      // 获取连续打卡天数
-      const streakRes = await Network.request({
-        url: '/api/checkins/streak',
-        method: 'GET'
-      })
-      console.log('连续打卡:', streakRes.data)
-      
-      if (streakRes.data?.code === 200) {
-        setStreakDays(streakRes.data.data?.streak || 0)
       }
     } catch (error) {
       console.error('数据加载失败:', error)
@@ -120,13 +110,21 @@ const CalendarPage: FC = () => {
     }
   }
 
+  // 获取已打卡日期列表（用于日历绿叶标记）
   const getCheckedDates = () => {
-    return checkIns.map((r) => new Date(r.date))
+    return checkIns.map((r) => r.date)
   }
 
   const formatDate = (dateStr: string) => {
     const date = new Date(dateStr)
     return `${date.getMonth() + 1}月${date.getDate()}日`
+  }
+
+  // 计算总累计天数和总连续天数
+  const getTotalStats = () => {
+    const totalCompleted = goals.reduce((sum, g) => sum + (g.completedDays || 0), 0)
+    const maxStreak = Math.max(...goals.map(g => g.streakDays || 0), 0)
+    return { totalCompleted, maxStreak }
   }
 
   if (loading) {
@@ -139,6 +137,8 @@ const CalendarPage: FC = () => {
     )
   }
 
+  const { totalCompleted, maxStreak } = getTotalStats()
+
   return (
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
       {/* 每日问候语和天气 */}
@@ -149,21 +149,54 @@ const CalendarPage: FC = () => {
         每日浇水 🌧️
       </Text>
 
-      {/* 连续打卡 */}
-      <View className="flex items-center gap-2 mb-6">
-        <Flame size={20} color={streakDays > 0 ? '#f59e0b' : '#64748b'} />
-        <Text className="text-sm text-slate-500">
-          已坚持浇水 <Text className="font-bold text-amber-500">{streakDays}</Text> 天
+      {/* 火苗（连续打卡）& 花盆（累计打卡）分开展示 */}
+      <View className="flex items-center gap-4 mb-6">
+        {/* 火苗 - 连续打卡天数 */}
+        <View className="flex items-center gap-1 px-3 py-2 bg-orange-50 rounded-lg">
+          <Flame size={20} color={maxStreak > 0 ? '#f59e0b' : '#94a3b8'} />
+          <Text className="text-sm text-slate-600">
+            连续 <Text className="font-bold text-orange-500">{maxStreak}</Text> 天
+          </Text>
+        </View>
+        
+        {/* 花盆 - 累计打卡天数 */}
+        <View className="flex items-center gap-1 px-3 py-2 bg-emerald-50 rounded-lg">
+          <Leaf size={20} color="#10b981" />
+          <Text className="text-sm text-slate-600">
+            累计 <Text className="font-bold text-emerald-500">{totalCompleted}</Text> 天
+          </Text>
+        </View>
+      </View>
+
+      {/* 说明提示 */}
+      <View className="mb-4 px-4 py-2 bg-slate-100 rounded-lg">
+        <Text className="text-xs text-slate-500">
+          🔥 火苗 = 连续不间断打卡天数（断签火苗熄灭）
+        </Text>
+        <Text className="text-xs text-slate-500 mt-1">
+          🌿 花盆 = 累计有效打卡总天数（植物生长依据，断签不影响）
         </Text>
       </View>
 
       {/* 浇水动画遮罩 */}
       {showWaterAnimation && (
-        <View className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <View className="bg-white rounded-2xl p-8 flex flex-col items-center animate-bounce">
-            <Text className="text-6xl animate-pulse">💧</Text>
-            <Text className="text-2xl mt-4">浇水成功！</Text>
+        <View style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100
+        }}
+        >
+          <View className="bg-white rounded-2xl p-8 flex flex-col items-center">
+            <View className="animate-bounce">
+              <Text className="text-6xl animate-pulse">💧</Text>
+            </View>
+            <Text className="text-2xl mt-4 font-semibold text-emerald-600">浇水成功！</Text>
             <Text className="text-slate-500 mt-2">你的植物正在成长...</Text>
+            <View className="mt-4 flex gap-2">
+              <Text className="text-2xl animate-pulse">🌱</Text>
+              <Text className="text-2xl">→</Text>
+              <Text className="text-2xl animate-pulse">🌿</Text>
+            </View>
           </View>
         </View>
       )}
@@ -171,7 +204,7 @@ const CalendarPage: FC = () => {
       {/* 日历卡片 */}
       <Card className="mb-4">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">本月浇水记录</CardTitle>
+          <CardTitle className="text-lg">本月浇水记录 📅</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
           <Calendar
@@ -179,23 +212,27 @@ const CalendarPage: FC = () => {
             selected={selectedDate}
             onSelect={setSelectedDate}
           />
-          {/* 已打卡日期显示 */}
+          
+          {/* 已打卡日期绿叶标记 */}
           <View className="mt-4">
-            <Text className="text-sm text-slate-500 mb-2">已浇水日期:</Text>
-            {getCheckedDates().length > 0 ? (
-              <View className="flex gap-2">
-                {getCheckedDates().slice(0, 7).map((_, i) => (
-                  <Text key={i} className="text-lg">🌱</Text>
-                ))}
-                {getCheckedDates().length > 7 && (
-                  <Text className="text-sm text-emerald-600">
-                    +{getCheckedDates().length - 7}天
-                  </Text>
-                )}
-              </View>
-            ) : (
-              <Text className="text-sm text-slate-400">暂无浇水记录</Text>
-            )}
+            <Text className="text-sm text-slate-500 mb-2">已浇水日期（绿叶标记）:</Text>
+            <View className="flex flex-wrap gap-2">
+              {getCheckedDates().length > 0 ? (
+                getCheckedDates().slice(0, 14).map((dateStr, i) => (
+                  <View key={i} className="flex items-center gap-1 px-2 py-1 bg-emerald-50 rounded-full">
+                    <Text className="text-sm">🌱</Text>
+                    <Text className="text-xs text-emerald-600">{formatDate(dateStr)}</Text>
+                  </View>
+                ))
+              ) : (
+                <Text className="text-sm text-slate-400">暂无浇水记录</Text>
+              )}
+              {getCheckedDates().length > 14 && (
+                <Text className="text-sm text-emerald-600 px-2">
+                  +{getCheckedDates().length - 14}天
+                </Text>
+              )}
+            </View>
           </View>
         </CardContent>
       </Card>
@@ -233,6 +270,7 @@ const CalendarPage: FC = () => {
                           seedType={goal.seedType || 'apple'}
                           completedDays={goal.completedDays}
                           targetDays={goal.targetDays}
+                          streakDays={goal.streakDays}
                           isWatering={wateringGoalId === goal.id}
                         />
                       </View>
@@ -262,6 +300,14 @@ const CalendarPage: FC = () => {
                         </Button>
                       )}
                     </View>
+                    
+                    {/* 完成提示 */}
+                    {goal.status === 'completed' && (
+                      <View className="mt-2 flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-lg">
+                        <Text className="text-xl">🎉</Text>
+                        <Text className="text-amber-600 text-sm font-medium">已完成一轮！果实已存入藏品柜</Text>
+                      </View>
+                    )}
                   </View>
                 )
               })}

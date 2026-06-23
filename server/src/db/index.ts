@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import * as Database from 'better-sqlite3'
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
-import { goals, checkIns, shares, SEED_TYPES } from './schema'
+import { goals, checkIns, shares, fruits, SEED_TYPES } from './schema'
 
 const sqlite = new (Database as any)('self-discipline.db')
 export const db: BetterSQLite3Database = drizzle(sqlite)
@@ -15,6 +15,9 @@ sqlite.exec(`
     category TEXT NOT NULL DEFAULT '其他',
     target_days INTEGER NOT NULL DEFAULT 30,
     completed_days INTEGER NOT NULL DEFAULT 0,
+    total_checkins INTEGER NOT NULL DEFAULT 0,
+    streak_days INTEGER NOT NULL DEFAULT 0,
+    cycle_count INTEGER NOT NULL DEFAULT 0,
     start_date TEXT NOT NULL,
     end_date TEXT,
     status TEXT NOT NULL DEFAULT 'active',
@@ -57,4 +60,23 @@ sqlite.exec(`
 
 sqlite.exec(`
   CREATE INDEX IF NOT EXISTS idx_shares_created_at ON shares(created_at)
+`)
+
+// 果实收集表（藏品柜）
+sqlite.exec(`
+  CREATE TABLE IF NOT EXISTS fruits (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    goal_id INTEGER NOT NULL,
+    goal_name TEXT NOT NULL,
+    seed_type TEXT NOT NULL,
+    target_days INTEGER NOT NULL,
+    completed_at TEXT NOT NULL,
+    cycle_count INTEGER NOT NULL DEFAULT 1,
+    created_at TEXT NOT NULL DEFAULT (datetime('now')),
+    FOREIGN KEY (goal_id) REFERENCES goals(id)
+  )
+`)
+
+sqlite.exec(`
+  CREATE INDEX IF NOT EXISTS idx_fruits_goal_id ON fruits(goal_id)
 `)

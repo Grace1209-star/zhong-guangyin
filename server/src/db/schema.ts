@@ -21,12 +21,29 @@ export const goals = sqliteTable('goals', {
   category: text('category').notNull().default('其他'),
   targetDays: integer('target_days').notNull().default(30),
   completedDays: integer('completed_days').notNull().default(0),
+  // 累计打卡总天数（花盆进度依据，断卡不清零）
+  totalCheckins: integer('total_checkins').notNull().default(0),
+  // 连续打卡天数（火苗天数，断卡重置）
+  streakDays: integer('streak_days').notNull().default(0),
+  // 轮回种植次数（完成一轮后可再种）
+  cycleCount: integer('cycle_count').notNull().default(0),
   startDate: text('start_date').notNull(),
-  endDate: text('end_date'),
   status: text('status').notNull().default('active'),
   seedType: text('seed_type').notNull().default('apple'),
   createdAt: text('created_at').notNull().default(new Date().toISOString()),
   updatedAt: text('updated_at').notNull().default(new Date().toISOString())
+})
+
+// 果实收集表（藏品柜）
+export const fruits = sqliteTable('fruits', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  goalId: integer('goal_id').notNull(),
+  goalName: text('goal_name').notNull(),
+  seedType: text('seed_type').notNull(),
+  targetDays: integer('target_days').notNull(),
+  completedAt: text('completed_at').notNull(),
+  cycleCount: integer('cycle_count').notNull().default(1),
+  createdAt: text('created_at').notNull().default(new Date().toISOString())
 })
 
 export const checkIns = sqliteTable('check_in', {
@@ -36,11 +53,6 @@ export const checkIns = sqliteTable('check_in', {
   goalName: text('goal_name').notNull(),
   createdAt: text('created_at').notNull().default(new Date().toISOString())
 })
-
-export type Goal = typeof goals.$inferSelect
-export type NewGoal = typeof goals.$inferInsert
-export type CheckIn = typeof checkIns.$inferSelect
-export type NewCheckIn = typeof checkIns.$inferInsert
 
 // 分享交流表
 export const shares = sqliteTable('shares', {
@@ -53,6 +65,13 @@ export const shares = sqliteTable('shares', {
   createdAt: text('created_at').notNull().default(new Date().toISOString())
 })
 
+// 类型定义（放在表定义之后）
+export type Goal = typeof goals.$inferSelect
+export type NewGoal = typeof goals.$inferInsert
+export type CheckIn = typeof checkIns.$inferSelect
+export type NewCheckIn = typeof checkIns.$inferInsert
+export type Fruit = typeof fruits.$inferSelect
+export type NewFruit = typeof fruits.$inferInsert
 export type Share = typeof shares.$inferSelect
 export type NewShare = typeof shares.$inferInsert
 

@@ -1,63 +1,77 @@
 import { View, Text } from '@tarojs/components'
-import { useLoad, useDidShow } from '@tarojs/taro'
+import Taro, { useLoad, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Network } from '@/network'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Progress } from '@/components/ui/progress'
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
-import { Textarea } from '@/components/ui/textarea'
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Plus, Trash2, Pencil, Check } from 'lucide-react-taro'
-import { PlantGrowth, SeedSelector } from '@/components/plant-growth'
+import { Plus, Pencil, Trash2, Target, Flame, Leaf } from 'lucide-react-taro'
+import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
+
+interface Seed {
+  type: string
+  name: string
+  emoji: string
+  color: string
+  description: string
+}
 
 interface Goal {
   id: number
   name: string
   description: string
   category: string
-  targetDays: number
-  completedDays: number
-  startDate: string
-  endDate?: string
-  status: 'active' | 'completed' | 'paused'
   seedType: string
+  completedDays: number   // 累计打卡天数
+  streakDays: number      // 连续打卡天数
+  targetDays: number      // 目标天数
+  status: string
+  createdAt: string
 }
-
-const categoryOptions = [
-  { value: '学习', label: '学习' },
-  { value: '健身', label: '健身' },
-  { value: '阅读', label: '阅读' },
-  { value: '工作', label: '工作' },
-  { value: '生活', label: '生活' },
-  { value: '其他', label: '其他' }
-]
 
 const GoalsPage: FC = () => {
   const [goals, setGoals] = useState<Goal[]>([])
+  const [seeds, setSeeds] = useState<Seed[]>([])
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
-  const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    category: '学习',
-    targetDays: 30,
-    seedType: 'apple'
-  })
-  const [showPlantDetail, setShowPlantDetail] = useState<number | null>(null)
+  
+  // 表单数据
+  const [name, setName] = useState('')
+  const [description, setDescription] = useState('')
+  const [category, setCategory] = useState('学习')
+  const [seedType, setSeedType] = useState('apple')
+  const [targetDays, setTargetDays] = useState('21')
+  const [submitting, setSubmitting] = useState(false)
+
+  const categories = ['学习', '健身', '阅读', '工作', '生活', '其他']
 
   useLoad(() => {
     console.log('目标页面加载')
+    loadSeeds()
   })
 
   useDidShow(() => {
     loadGoals()
   })
+
+  const loadSeeds = async () => {
+    try {
+      const res = await Network.request({
+        url: '/api/goals/seeds',
+        method: 'GET'
+      })
+      if (res.data?.code === 200) {
+        setSeeds(res.data.data || [])
+      }
+    } catch (error) {
+      console.error('加载种子类型失败:', error)
+    }
+  }
 
   const loadGoals = async () => {
     setLoading(true)
@@ -66,7 +80,7 @@ const GoalsPage: FC = () => {
         url: '/api/goals',
         method: 'GET'
       })
-      console.log('目标数据:', res.data)
+      console.log('目标列表:', res.data)
       
       if (res.data?.code === 200) {
         setGoals(res.data.data || [])
@@ -78,329 +92,397 @@ const GoalsPage: FC = () => {
     }
   }
 
-  const handleCreateGoal = async () => {
-    if (!formData.name.trim()) {
+  const handleSubmit = async () => {
+    if (!name.trim()) {
+      Taro.showToast({ title: '请输入目标名称', icon: 'none' })
       return
     }
-
-    try {
-      const res = await Network.request({
-        url: '/api/goals',
-        method: 'POST',
-        data: {
-          name: formData.name,
-          description: formData.description,
-          category: formData.category,
-          targetDays: formData.targetDays,
-          seedType: formData.seedType,
-          startDate: new Date().toISOString().split('T')[0]
-        }
-      })
-      console.log('创建结果:', res.data)
-      
-      if (res.data?.code === 200) {
-        setDialogOpen(false)
-        setFormData({ name: '', description: '', category: '学习', targetDays: 30, seedType: 'apple' })
-        loadGoals()
-      }
-    } catch (error) {
-      console.error('创建目标失败:', error)
-    }
-  }
-
-  const handleUpdateGoal = async () => {
-    if (!editingGoal || !formData.name.trim()) {
+    if (!targetDays || parseInt(targetDays) < 1) {
+      Taro.showToast({ title: '请输入有效的目标天数', icon: 'none' })
       return
     }
-
+    
+    setSubmitting(true)
     try {
-      const res = await Network.request({
-        url: `/api/goals/${editingGoal.id}`,
-        method: 'PUT',
-        data: {
-          name: formData.name,
-          description: formData.description,
-          category: formData.category,
-          targetDays: formData.targetDays,
-          seedType: formData.seedType
+      if (editingGoal) {
+        // 更新目标
+        const res = await Network.request({
+          url: `/api/goals/${editingGoal.id}`,
+          method: 'PUT',
+          data: {
+            name,
+            description,
+            category,
+            seedType,
+            targetDays: parseInt(targetDays)
+          }
+        })
+        if (res.data?.code === 200) {
+          Taro.showToast({ title: '更新成功', icon: 'success' })
+          setDialogOpen(false)
+          setEditingGoal(null)
+          resetForm()
+          loadGoals()
         }
-      })
-      console.log('更新结果:', res.data)
-      
-      if (res.data?.code === 200) {
-        setDialogOpen(false)
-        setEditingGoal(null)
-        setFormData({ name: '', description: '', category: '学习', targetDays: 30, seedType: 'apple' })
-        loadGoals()
+      } else {
+        // 创建目标
+        const res = await Network.request({
+          url: '/api/goals',
+          method: 'POST',
+          data: {
+            name,
+            description,
+            category,
+            seedType,
+            targetDays: parseInt(targetDays)
+          }
+        })
+        if (res.data?.code === 200) {
+          Taro.showToast({ title: '播种成功！', icon: 'success' })
+          setDialogOpen(false)
+          resetForm()
+          loadGoals()
+        }
       }
     } catch (error) {
-      console.error('更新目标失败:', error)
+      console.error('操作失败:', error)
+      Taro.showToast({ title: '操作失败', icon: 'error' })
+    } finally {
+      setSubmitting(false)
     }
   }
 
-  const handleDeleteGoal = async (goalId: number) => {
-    try {
-      const res = await Network.request({
-        url: `/api/goals/${goalId}`,
-        method: 'DELETE'
-      })
-      console.log('删除结果:', res.data)
-      
-      if (res.data?.code === 200) {
-        loadGoals()
-      }
-    } catch (error) {
-      console.error('删除目标失败:', error)
-    }
-  }
-
-  const openEditDialog = (goal: Goal) => {
-    setEditingGoal(goal)
-    setFormData({
-      name: goal.name,
-      description: goal.description || '',
-      category: goal.category,
-      targetDays: goal.targetDays,
-      seedType: goal.seedType || 'apple'
+  const handleDelete = async (id: number) => {
+    const result = await Taro.showModal({
+      title: '确认删除',
+      content: '确定要放弃这个目标吗？'
     })
-    setDialogOpen(true)
-  }
-
-  const openCreateDialog = () => {
-    setEditingGoal(null)
-    setFormData({ name: '', description: '', category: '学习', targetDays: 30, seedType: 'apple' })
-    setDialogOpen(true)
-  }
-
-  const getProgressPercent = (goal: Goal) => {
-    return Math.min(100, Math.round((goal.completedDays / goal.targetDays) * 100))
-  }
-
-  const getCategoryColor = (category: string) => {
-    const colors: Record<string, string> = {
-      '学习': 'bg-blue-100 text-blue-700',
-      '健身': 'bg-green-100 text-green-700',
-      '阅读': 'bg-purple-100 text-purple-700',
-      '工作': 'bg-orange-100 text-orange-700',
-      '生活': 'bg-pink-100 text-pink-700',
-      '其他': 'bg-slate-100 text-slate-700'
+    if (result.confirm) {
+      try {
+        const res = await Network.request({
+          url: `/api/goals/${id}`,
+          method: 'DELETE'
+        })
+        if (res.data?.code === 200) {
+          Taro.showToast({ title: '已删除', icon: 'success' })
+          loadGoals()
+        }
+      } catch (error) {
+        console.error('删除失败:', error)
+      }
     }
-    return colors[category] || colors['其他']
+  }
+
+  const handleEdit = (goal: Goal) => {
+    setEditingGoal(goal)
+    setName(goal.name)
+    setDescription(goal.description || '')
+    setCategory(goal.category)
+    setSeedType(goal.seedType || 'apple')
+    setTargetDays(String(goal.targetDays || 21))
+    setDialogOpen(true)
+  }
+
+  const resetForm = () => {
+    setName('')
+    setDescription('')
+    setCategory('学习')
+    setSeedType('apple')
+    setTargetDays('21')
+  }
+
+  // 计算进度百分比
+  const getProgressPercent = (goal: Goal) => {
+    if (!goal.targetDays || goal.targetDays === 0) return 0
+    return Math.min(Math.round((goal.completedDays / goal.targetDays) * 100), 100)
+  }
+
+  // 获取成长阶段描述
+  const getGrowthStageDesc = (percent: number) => {
+    if (percent === 100) return '已结果！果实已存入藏品柜'
+    if (percent >= 75) return '花开绽放，即将结果'
+    if (percent >= 50) return '枝叶繁茂，孕育花苞'
+    if (percent >= 25) return '破土而出，嫩芽初生'
+    return '种子埋土，等待发芽'
   }
 
   if (loading) {
     return (
       <View className="min-h-screen bg-slate-50 p-4">
-        <Skeleton className="h-8 w-24 mb-6" />
-        <Skeleton className="h-32 w-full mb-4" />
-        <Skeleton className="h-32 w-full mb-4" />
-        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-8 w-32 mb-6" />
+        <Skeleton className="h-24 w-full mb-4" />
+        <Skeleton className="h-24 w-full" />
       </View>
     )
   }
 
   return (
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
-      {/* 标题区 */}
+      {/* 标题 */}
       <View className="flex items-center justify-between mb-6">
         <Text className="block text-2xl font-semibold text-slate-800">
-          我的果园 🌱
+          目标果园 🌳
         </Text>
-        <Button
-          size="sm"
-          className="bg-emerald-600 text-white"
-          onClick={openCreateDialog}
+        
+        {/* 创建按钮 */}
+        <Dialog open={dialogOpen} onOpenChange={(open) => {
+          setDialogOpen(open)
+          if (!open) {
+            setEditingGoal(null)
+            resetForm()
+          }
+        }}
         >
-          <Plus size={16} color="#ffffff" className="mr-1" />
-          <Text>播种</Text>
-        </Button>
-      </View>
-
-      {/* 目标列表 */}
-      {goals.length === 0 ? (
-        <Card>
-          <CardContent className="p-8 text-center">
-            <View className="flex justify-center mb-4">
-              <Text className="text-5xl">🌱</Text>
-            </View>
-            <Text className="block text-lg font-medium text-slate-700 mb-2">
-              你的果园还是空的
-            </Text>
-            <Text className="text-slate-500 text-sm">
-              点击&ldquo;播种&rdquo;按钮，种下你的第一颗种子
-            </Text>
-          </CardContent>
-        </Card>
-      ) : (
-        <View className="space-y-4">
-          {goals.map((goal) => (
-            <Card key={goal.id} className="overflow-hidden">
-              <CardContent className="p-4">
-                {/* 植物成长展示 */}
-                <View 
-                  className="mb-4 bg-gradient-to-b from-emerald-50 to-white rounded-xl p-4 cursor-pointer"
-                  onClick={() => setShowPlantDetail(showPlantDetail === goal.id ? null : goal.id)}
-                >
-                  <PlantGrowth 
-                    seedType={goal.seedType || 'apple'}
-                    completedDays={goal.completedDays}
-                    targetDays={goal.targetDays}
-                  />
-                </View>
-                
-                {/* 目标信息 */}
-                <View className="flex items-center justify-between mb-2">
-                  <View className="flex items-center gap-2">
-                    {goal.status === 'completed' && (
-                      <Check size={20} color="#10b981" />
-                    )}
-                    <Text className="text-lg font-medium text-slate-800">
-                      {goal.name}
-                    </Text>
-                  </View>
-                  <Badge className={getCategoryColor(goal.category)}>
-                    {goal.category}
-                  </Badge>
-                </View>
-                
-                {goal.description && (
-                  <Text className="text-sm text-slate-500 mb-3">
-                    {goal.description}
-                  </Text>
-                )}
-                
-                {/* 进度 */}
-                <View className="mb-3">
-                  <View className="flex justify-between mb-1">
-                    <Text className="text-sm text-slate-500">成长进度</Text>
-                    <Text className="text-sm font-medium text-emerald-600">
-                      {goal.completedDays} / {goal.targetDays} 天
-                    </Text>
-                  </View>
-                  <Progress 
-                    value={getProgressPercent(goal)} 
-                    className="h-2"
-                  />
-                </View>
-
-                {/* 操作按钮 */}
-                <View className="flex justify-end gap-2">
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => openEditDialog(goal)}
-                  >
-                    <Pencil size={14} color="#64748b" />
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    onClick={() => handleDeleteGoal(goal.id)}
-                  >
-                    <Trash2 size={14} color="#ef4444" />
-                  </Button>
-                </View>
-              </CardContent>
-            </Card>
-          ))}
-        </View>
-      )}
-
-      {/* 创建/编辑目标弹窗 */}
-      {dialogOpen && (
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogContent className="max-w-sm">
+          <DialogTrigger asChild>
+            <Button size="sm" className="bg-emerald-500 text-white">
+              <Plus size={16} color="#fff" />
+              <Text className="ml-1">播种</Text>
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="max-w-md">
             <DialogHeader>
-              <DialogTitle>
-                {editingGoal ? '编辑目标' : '播种新目标 🌱'}
+              <DialogTitle className="text-lg">
+                {editingGoal ? '修改种子盆' : '播种新种子'}
               </DialogTitle>
             </DialogHeader>
             
-            <View className="space-y-4 p-4">
-              {/* 选择种子 */}
+            <View className="space-y-4 mt-4">
+              {/* 习惯名称 */}
               <View>
-                <Text className="block text-sm text-slate-700 mb-3 font-medium">
-                  选择你的种子 🌰
-                </Text>
-                <SeedSelector 
-                  selected={formData.seedType}
-                  onSelect={(seedType) => setFormData({ ...formData, seedType })}
-                />
-              </View>
-
-              {/* 目标名称 */}
-              <View>
-                <Text className="block text-sm text-slate-700 mb-2">目标名称</Text>
-                <View className="bg-slate-50 rounded-lg px-3 py-2">
+                <Text className="text-sm text-slate-600 mb-1">习惯名称</Text>
+                <View className="bg-slate-50 rounded-xl px-4 py-3">
                   <Input
                     className="w-full bg-transparent"
-                    placeholder="例如：每天阅读30分钟"
-                    value={formData.name}
-                    onInput={(e) => setFormData({ ...formData, name: e.detail.value })}
+                    placeholder="如：每天阅读30分钟"
+                    value={name}
+                    onInput={(e) => setName(e.detail.value)}
                   />
                 </View>
               </View>
-
-              {/* 目标描述 */}
-              <View>
-                <Text className="block text-sm text-slate-700 mb-2">描述（可选）</Text>
-                <View className="bg-slate-50 rounded-lg p-3">
-                  <Textarea
-                    style={{ width: '100%', minHeight: '80px', backgroundColor: 'transparent' }}
-                    placeholder="详细说明你的目标..."
-                    value={formData.description}
-                    onInput={(e) => setFormData({ ...formData, description: e.detail.value })}
-                  />
-                </View>
-              </View>
-
-              {/* 分类 */}
-              <View>
-                <Text className="block text-sm text-slate-700 mb-2">分类</Text>
-                <Select
-                  value={formData.category}
-                  onValueChange={(value) => setFormData({ ...formData, category: value })}
-                >
-                  <SelectTrigger className="w-full">
-                    <SelectValue placeholder="选择分类" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {categoryOptions.map((opt) => (
-                      <SelectItem key={opt.value} value={opt.value}>
-                        {opt.label}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </View>
-
+              
               {/* 目标天数 */}
               <View>
-                <Text className="block text-sm text-slate-700 mb-2">成长周期（天）</Text>
-                <View className="bg-slate-50 rounded-lg px-3 py-2">
+                <Text className="text-sm text-slate-600 mb-1">坚持多少天？</Text>
+                <View className="bg-slate-50 rounded-xl px-4 py-3">
                   <Input
-                    type="number"
                     className="w-full bg-transparent"
-                    placeholder="30"
-                    value={String(formData.targetDays)}
-                    onInput={(e) => setFormData({ ...formData, targetDays: parseInt(e.detail.value) || 30 })}
+                    placeholder="如：21、45、100"
+                    type="number"
+                    value={targetDays}
+                    onInput={(e) => setTargetDays(e.detail.value)}
                   />
                 </View>
                 <Text className="text-xs text-slate-400 mt-1">
-                  建议设置 21-90 天，更容易养成习惯
+                  建议：21天养成习惯，45天巩固，100天终身受益
                 </Text>
               </View>
-
-              {/* 提交按钮 */}
+              
+              {/* 描述 */}
+              <View>
+                <Text className="text-sm text-slate-600 mb-1">详细描述（可选）</Text>
+                <View className="bg-slate-50 rounded-xl px-4 py-3">
+                  <Input
+                    className="w-full bg-transparent"
+                    placeholder="描述你的目标..."
+                    value={description}
+                    onInput={(e) => setDescription(e.detail.value)}
+                  />
+                </View>
+              </View>
+              
+              {/* 分类 */}
+              <View>
+                <Text className="text-sm text-slate-600 mb-1">分类</Text>
+                <View className="flex flex-wrap gap-2">
+                  {categories.map((cat) => (
+                    <Button
+                      key={cat}
+                      size="sm"
+                      variant={category === cat ? 'default' : 'outline'}
+                      onClick={() => setCategory(cat)}
+                    >
+                      <Text>{cat}</Text>
+                    </Button>
+                  ))}
+                </View>
+              </View>
+              
+              {/* 种子类型 */}
+              <View>
+                <Text className="text-sm text-slate-600 mb-1">选择种子</Text>
+                <View className="flex flex-wrap gap-2">
+                  {seeds.map((seed) => (
+                    <Button
+                      key={seed.type}
+                      size="sm"
+                      variant={seedType === seed.type ? 'default' : 'outline'}
+                      onClick={() => setSeedType(seed.type)}
+                      className={seedType === seed.type ? `bg-${seed.color}-500` : ''}
+                    >
+                      <Text className="text-xl mr-1">{seed.emoji}</Text>
+                      <Text>{seed.name}</Text>
+                    </Button>
+                  ))}
+                </View>
+              </View>
+              
+              {/* 提交 */}
               <Button
-                className="w-full bg-emerald-600 text-white"
-                onClick={editingGoal ? handleUpdateGoal : handleCreateGoal}
+                className="w-full bg-emerald-500 text-white"
+                disabled={submitting}
+                onClick={handleSubmit}
               >
-                <Text>{editingGoal ? '保存修改' : '种下种子 🌱'}</Text>
+                <Text className="font-medium">
+                  {submitting ? '处理中...' : editingGoal ? '保存修改' : '开始播种'}
+                </Text>
               </Button>
             </View>
           </DialogContent>
         </Dialog>
+      </View>
+
+      {/* 统计卡片 */}
+      <Card className="mb-4 bg-gradient-to-r from-emerald-50 to-blue-50">
+        <CardContent className="p-4">
+          <View className="flex items-center justify-around">
+            <View className="text-center">
+              <Target size={24} color="#10b981" />
+              <Text className="block text-xl font-bold text-emerald-600 mt-1">
+                {goals.length}
+              </Text>
+              <Text className="text-xs text-slate-500">播种数量</Text>
+            </View>
+            <View className="text-center">
+              <Flame size={24} color="#f59e0b" />
+              <Text className="block text-xl font-bold text-orange-500 mt-1">
+                {Math.max(...goals.map(g => g.streakDays || 0), 0)}
+              </Text>
+              <Text className="text-xs text-slate-500">最长连续</Text>
+            </View>
+            <View className="text-center">
+              <Leaf size={24} color="#059669" />
+              <Text className="block text-xl font-bold text-emerald-600 mt-1">
+                {goals.reduce((sum, g) => sum + (g.completedDays || 0), 0)}
+              </Text>
+              <Text className="text-xs text-slate-500">累计天数</Text>
+            </View>
+          </View>
+        </CardContent>
+      </Card>
+
+      {/* 目标列表 */}
+      {goals.length === 0 ? (
+        <Card>
+          <CardContent className="p-8">
+            <View className="text-center">
+              <Text className="text-5xl mb-4">🌱</Text>
+              <Text className="text-slate-600 font-medium">你的果园还是空的</Text>
+              <Text className="text-slate-400 text-sm mt-2">
+                播下第一颗种子，开启你的养成之旅
+              </Text>
+            </View>
+          </CardContent>
+        </Card>
+      ) : (
+        <View className="space-y-4">
+          {goals.map((goal) => {
+            const progressPercent = getProgressPercent(goal)
+            const stageDesc = getGrowthStageDesc(progressPercent)
+            
+            return (
+              <Card key={goal.id} className="overflow-hidden">
+                <CardContent className="p-4">
+                  {/* 植物展示 */}
+                  <View className="flex items-center gap-4 mb-4">
+                    <View className="flex-1">
+                      <PlantGrowth
+                        seedType={goal.seedType || 'apple'}
+                        completedDays={goal.completedDays}
+                        targetDays={goal.targetDays}
+                        streakDays={goal.streakDays}
+                      />
+                    </View>
+                    <View className="flex gap-2">
+                      <Button size="sm" variant="ghost" onClick={() => handleEdit(goal)}>
+                        <Pencil size={16} color="#64748b" />
+                      </Button>
+                      <Button size="sm" variant="ghost" onClick={() => handleDelete(goal.id)}>
+                        <Trash2 size={16} color="#ef4444" />
+                      </Button>
+                    </View>
+                  </View>
+                  
+                  {/* 进度信息 */}
+                  <View className="flex items-center gap-2 mb-2">
+                    <Badge variant="outline" className="text-xs">{goal.category}</Badge>
+                    <Text className="text-slate-800 font-medium">{goal.name}</Text>
+                  </View>
+                  
+                  {/* 进度条 */}
+                  <View className="mb-3">
+                    <View className="flex items-center justify-between mb-1">
+                      <Text className="text-xs text-slate-500">
+                        {goal.completedDays}/{goal.targetDays} 天
+                      </Text>
+                      <Text className="text-xs text-emerald-600 font-medium">
+                        {progressPercent}%
+                      </Text>
+                    </View>
+                    <View className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                      <View
+                        style={{ width: `${progressPercent}%`, backgroundColor: '#10b981' }}
+                        className="h-full rounded-full"
+                      />
+                    </View>
+                  </View>
+                  
+                  {/* 火苗 & 花盆 */}
+                  <View className="flex items-center gap-4 mb-2">
+                    <View className="flex items-center gap-1">
+                      <Flame size={14} color={goal.streakDays > 0 ? '#f59e0b' : '#94a3b8'} />
+                      <Text className="text-xs text-slate-500">
+                        连续 {goal.streakDays} 天
+                      </Text>
+                    </View>
+                    <View className="flex items-center gap-1">
+                      <Leaf size={14} color="#10b981" />
+                      <Text className="text-xs text-slate-500">
+                        累计 {goal.completedDays} 天
+                      </Text>
+                    </View>
+                  </View>
+                  
+                  {/* 成长阶段 */}
+                  <View className="bg-slate-50 rounded-lg px-3 py-2">
+                    <Text className="text-xs text-slate-600">{stageDesc}</Text>
+                  </View>
+                  
+                  {/* 完成状态 */}
+                  {goal.status === 'completed' && (
+                    <View className="mt-3 flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-lg">
+                      <Text className="text-xl">🎉</Text>
+                      <View className="flex-1">
+                        <Text className="text-amber-600 text-sm font-medium">
+                          已完成一轮！果实已存入藏品柜
+                        </Text>
+                        <Text className="text-xs text-amber-500">
+                          可开启新一轮种植
+                        </Text>
+                      </View>
+                      <Button size="sm" variant="outline" onClick={() => {
+                        // TODO: 开启新一轮
+                        Taro.showToast({ title: '即将开启新一轮', icon: 'none' })
+                      }}
+                      >
+                        <Text className="text-xs">再种一次</Text>
+                      </Button>
+                    </View>
+                  )}
+                </CardContent>
+              </Card>
+            )
+          })}
+        </View>
       )}
     </View>
   )

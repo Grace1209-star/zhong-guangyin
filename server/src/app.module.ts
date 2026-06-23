@@ -7,9 +7,10 @@ import { AiModule } from '@/modules/ai/ai.module'
 import { StatsModule } from '@/modules/stats/stats.module'
 import { SharesModule } from '@/modules/shares/shares.module'
 import { GreetingModule } from '@/modules/greeting/greeting.module'
+import { FruitsModule } from '@/modules/fruits/fruits.module'
 
 @Module({
-  imports: [GoalsModule, CheckInsModule, AiModule, StatsModule, SharesModule, GreetingModule],
+  imports: [GoalsModule, CheckInsModule, AiModule, StatsModule, SharesModule, GreetingModule, FruitsModule],
   controllers: [AppController],
   providers: [AppService]
 })

@@ -1,17 +1,17 @@
 import { View, Text } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 
-// 成长阶段定义
+// 成长阶段定义（按百分比划分）
 const GROWTH_STAGES = {
-  seed: { name: '种子', emoji: '🌰', minProgress: 0 },
-  sprout: { name: '发芽', emoji: '🌱', minProgress: 10 },
-  growing: { name: '成长', emoji: '🌿', minProgress: 30 },
-  flowering: { name: '开花', emoji: '🌸', minProgress: 60 },
-  fruiting: { name: '结果', emoji: '', minProgress: 90 }
+  seed: { name: '种子', emoji: '🌰', range: [0, 25] },
+  sprout: { name: '发芽', emoji: '🌱', range: [25, 50] },
+  growing: { name: '枝叶', emoji: '🌿', range: [50, 75] },
+  flowering: { name: '开花', emoji: '🌸', range: [75, 100] },
+  fruiting: { name: '结果', emoji: '', range: [100, 100] }
 }
 
 // 种子类型对应的果实 emoji
-const FRUIT_EMOJIS = {
+const FRUIT_EMOJIS: Record<string, string> = {
   apple: '🍎',
   banana: '🍌',
   grape: '🍇',
@@ -24,32 +24,34 @@ const FRUIT_EMOJIS = {
 
 interface PlantGrowthProps {
   seedType: string
-  completedDays: number
+  completedDays: number  // 累计打卡天数（花盆进度）
   targetDays: number
+  streakDays?: number    // 连续打卡天数（火苗）
   isWatering?: boolean
 }
 
-export function PlantGrowth({ seedType, completedDays, targetDays, isWatering }: PlantGrowthProps) {
+export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 0, isWatering }: PlantGrowthProps) {
   const [currentStage, setCurrentStage] = useState('seed')
   const [fruitEmoji] = useState(FRUIT_EMOJIS[seedType] || '🍎')
   const [waterAnimation, setWaterAnimation] = useState(false)
 
-  const progress = Math.min((completedDays / targetDays) * 100, 100)
+  // 计算进度百分比（累计打卡天数 / 目标天数）
+  const progressPercent = Math.min(Math.round((completedDays / targetDays) * 100), 100)
 
   useEffect(() => {
-    // 根据进度确定成长阶段
-    if (progress >= 90) {
+    // 按百分比划分成长阶段
+    if (progressPercent >= 100) {
       setCurrentStage('fruiting')
-    } else if (progress >= 60) {
+    } else if (progressPercent >= 75) {
       setCurrentStage('flowering')
-    } else if (progress >= 30) {
+    } else if (progressPercent >= 50) {
       setCurrentStage('growing')
-    } else if (progress >= 10) {
+    } else if (progressPercent >= 25) {
       setCurrentStage('sprout')
     } else {
       setCurrentStage('seed')
     }
-  }, [progress])
+  }, [progressPercent])
 
   useEffect(() => {
     if (isWatering) {
@@ -71,30 +73,43 @@ export function PlantGrowth({ seedType, completedDays, targetDays, isWatering }:
     return GROWTH_STAGES[currentStage]?.name || '种子'
   }
 
+  // 判断是否在土里（0-25%）
+  const isInSoil = progressPercent < 25
+
   return (
     <View className="flex flex-col items-center">
-      {/* 土壤 */}
+      {/* 连续打卡火苗 */}
+      {streakDays > 0 && (
+        <View className="mb-2 flex items-center gap-1">
+          <Text className="text-xl animate-pulse">🔥</Text>
+          <Text className="text-sm text-orange-600 font-bold">{streakDays}天连续</Text>
+        </View>
+      )}
+      
+      {/* 土壤和植物 */}
       <View className="relative w-full">
         {/* 植物主体 */}
         <View className={`flex flex-col items-center transition-transform duration-500 ${waterAnimation ? 'animate-bounce' : ''}`}>
           {/* 阳光效果 */}
-          {progress >= 30 && (
-            <View className="absolute -top-4 left-1/2 -translate-x-1/2">
+          {progressPercent >= 50 && (
+            <View className="absolute -top-6 left-1/2 -translate-x-1/2">
               <Text className="text-2xl animate-pulse">☀️</Text>
             </View>
           )}
           
           {/* 植物 emoji */}
-          <Text 
-            className={`text-6xl transition-all duration-300 ${
-              currentStage === 'sprout' ? 'scale-75' :
-              currentStage === 'growing' ? 'scale-90' :
-              currentStage === 'flowering' ? 'scale-100' :
-              currentStage === 'fruiting' ? 'scale-110' : 'scale-50'
-            }`}
-          >
-            {getEmoji()}
-          </Text>
+          <View className={`relative ${isInSoil ? 'opacity-50 translate-y-2' : 'opacity-100'}`}>
+            <Text 
+              className={`text-6xl transition-all duration-300 ${
+                currentStage === 'sprout' ? 'scale-75' :
+                currentStage === 'growing' ? 'scale-90' :
+                currentStage === 'flowering' ? 'scale-100' :
+                currentStage === 'fruiting' ? 'scale-110 animate-pulse' : 'scale-50'
+              }`}
+            >
+              {isInSoil ? '🌰' : getEmoji()}
+            </Text>
+          </View>
           
           {/* 花朵装饰 */}
           {currentStage === 'flowering' && (
@@ -104,7 +119,7 @@ export function PlantGrowth({ seedType, completedDays, targetDays, isWatering }:
           )}
           
           {/* 蝴蝶装饰 */}
-          {progress >= 60 && (
+          {progressPercent >= 75 && (
             <View className="absolute -right-6 top-1/4 animate-pulse">
               <Text className="text-lg">🦋</Text>
             </View>
@@ -125,7 +140,7 @@ export function PlantGrowth({ seedType, completedDays, targetDays, isWatering }:
           <Text className="text-3xl">🪴</Text>
         </View>
         
-        {/* 花盆 */}
+        {/* 花盆进度 */}
         <View className="flex justify-center">
           <View className="w-24 h-8 bg-amber-700 rounded-b-lg rounded-t flex items-center justify-center">
             <Text className="text-xs text-amber-100 font-medium">
@@ -137,8 +152,16 @@ export function PlantGrowth({ seedType, completedDays, targetDays, isWatering }:
       
       {/* 成长阶段标签 */}
       <View className="mt-4 flex flex-col items-center">
-        <View className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200">
-          <Text className="text-sm text-emerald-700 font-medium">
+        <View className={`px-3 py-1 rounded-full ${
+          currentStage === 'fruiting' 
+            ? 'bg-amber-50 border border-amber-200' 
+            : 'bg-emerald-50 border border-emerald-200'
+        }`}
+        >
+          <Text className={`text-sm font-medium ${
+            currentStage === 'fruiting' ? 'text-amber-700' : 'text-emerald-700'
+          }`}
+          >
             {getStageName()}阶段
           </Text>
         </View>
@@ -146,27 +169,30 @@ export function PlantGrowth({ seedType, completedDays, targetDays, isWatering }:
         {/* 进度条 */}
         <View className="mt-2 w-32 h-2 bg-gray-200 rounded-full overflow-hidden">
           <View 
-            className="h-full bg-gradient-to-r from-emerald-400 to-emerald-600 rounded-full transition-all duration-500"
-            style={{ width: `${progress}%` }}
+            className={`h-full rounded-full transition-all duration-500 ${
+              currentStage === 'fruiting' 
+                ? 'bg-gradient-to-r from-amber-400 to-amber-600' 
+                : 'bg-gradient-to-r from-emerald-400 to-emerald-600'
+            }`}
+            style={{ width: `${progressPercent}%` }}
           />
         </View>
         
         {/* 进度百分比 */}
         <Text className="mt-1 text-xs text-gray-500">
-          {Math.round(progress)}% 成长进度
+          {progressPercent}% 成长进度
         </Text>
       </View>
       
-      {/* 成长里程碑 */}
-      <View className="mt-4 flex gap-1">
-        {['🌰', '🌱', '🌿', '🌸', FRUIT_EMOJIS[seedType]].map((emoji, idx) => {
-          const stageProgress = idx * 25
-          const isActive = progress >= stageProgress
+      {/* 成长里程碑（5个阶段） */}
+      <View className="mt-4 flex gap-2">
+        {['🌰', '🌱', '🌿', '🌸', FRUIT_EMOJIS[seedType] || '🍎'].map((emoji, idx) => {
+          const stageThreshold = idx * 25
+          const isActive = progressPercent >= stageThreshold
           return (
-            <View key={idx} className={`flex flex-col items-center ${isActive ? 'opacity-100' : 'opacity-30'}`}>
-              <Text className={`text-lg ${isActive ? 'scale-100' : 'scale-75'}`}>
-                {emoji}
-              </Text>
+            <View key={idx} className={`flex flex-col items-center transition-all ${isActive ? 'opacity-100 scale-100' : 'opacity-30 scale-75'}`}>
+              <Text className="text-xl">{emoji}</Text>
+              <Text className="text-xs text-gray-400">{stageThreshold}%</Text>
             </View>
           )
         })}
