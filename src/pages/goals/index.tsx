@@ -2,7 +2,7 @@ import { View, Text } from '@tarojs/components'
 import { useLoad, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Network } from '@/network'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Progress } from '@/components/ui/progress'
@@ -11,7 +11,8 @@ import { Textarea } from '@/components/ui/textarea'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Target, Plus, Trash2, Pencil, Check } from 'lucide-react-taro'
+import { Plus, Trash2, Pencil, Check } from 'lucide-react-taro'
+import { PlantGrowth, SeedSelector } from '@/components/plant-growth'
 import type { FC } from 'react'
 
 interface Goal {
@@ -24,6 +25,7 @@ interface Goal {
   startDate: string
   endDate?: string
   status: 'active' | 'completed' | 'paused'
+  seedType: string
 }
 
 const categoryOptions = [
@@ -44,8 +46,10 @@ const GoalsPage: FC = () => {
     name: '',
     description: '',
     category: '学习',
-    targetDays: 30
+    targetDays: 30,
+    seedType: 'apple'
   })
+  const [showPlantDetail, setShowPlantDetail] = useState<number | null>(null)
 
   useLoad(() => {
     console.log('目标页面加载')
@@ -87,14 +91,16 @@ const GoalsPage: FC = () => {
           name: formData.name,
           description: formData.description,
           category: formData.category,
-          targetDays: formData.targetDays
+          targetDays: formData.targetDays,
+          seedType: formData.seedType,
+          startDate: new Date().toISOString().split('T')[0]
         }
       })
       console.log('创建结果:', res.data)
       
       if (res.data?.code === 200) {
         setDialogOpen(false)
-        setFormData({ name: '', description: '', category: '学习', targetDays: 30 })
+        setFormData({ name: '', description: '', category: '学习', targetDays: 30, seedType: 'apple' })
         loadGoals()
       }
     } catch (error) {
@@ -115,7 +121,8 @@ const GoalsPage: FC = () => {
           name: formData.name,
           description: formData.description,
           category: formData.category,
-          targetDays: formData.targetDays
+          targetDays: formData.targetDays,
+          seedType: formData.seedType
         }
       })
       console.log('更新结果:', res.data)
@@ -123,7 +130,7 @@ const GoalsPage: FC = () => {
       if (res.data?.code === 200) {
         setDialogOpen(false)
         setEditingGoal(null)
-        setFormData({ name: '', description: '', category: '学习', targetDays: 30 })
+        setFormData({ name: '', description: '', category: '学习', targetDays: 30, seedType: 'apple' })
         loadGoals()
       }
     } catch (error) {
@@ -153,14 +160,15 @@ const GoalsPage: FC = () => {
       name: goal.name,
       description: goal.description || '',
       category: goal.category,
-      targetDays: goal.targetDays
+      targetDays: goal.targetDays,
+      seedType: goal.seedType || 'apple'
     })
     setDialogOpen(true)
   }
 
   const openCreateDialog = () => {
     setEditingGoal(null)
-    setFormData({ name: '', description: '', category: '学习', targetDays: 30 })
+    setFormData({ name: '', description: '', category: '学习', targetDays: 30, seedType: 'apple' })
     setDialogOpen(true)
   }
 
@@ -196,7 +204,7 @@ const GoalsPage: FC = () => {
       {/* 标题区 */}
       <View className="flex items-center justify-between mb-6">
         <Text className="block text-2xl font-semibold text-slate-800">
-          目标管理
+          我的果园 🌱
         </Text>
         <Button
           size="sm"
@@ -204,7 +212,7 @@ const GoalsPage: FC = () => {
           onClick={openCreateDialog}
         >
           <Plus size={16} color="#ffffff" className="mr-1" />
-          <Text>新建</Text>
+          <Text>播种</Text>
         </Button>
       </View>
 
@@ -212,30 +220,49 @@ const GoalsPage: FC = () => {
       {goals.length === 0 ? (
         <Card>
           <CardContent className="p-8 text-center">
-            <Target size={48} color="#64748b" className="mx-auto mb-4" />
+            <View className="flex justify-center mb-4">
+              <Text className="text-5xl">🌱</Text>
+            </View>
+            <Text className="block text-lg font-medium text-slate-700 mb-2">
+              你的果园还是空的
+            </Text>
             <Text className="text-slate-500 text-sm">
-              暂无目标，点击上方按钮创建你的第一个目标
+              点击&ldquo;播种&rdquo;按钮，种下你的第一颗种子
             </Text>
           </CardContent>
         </Card>
       ) : (
         <View className="space-y-4">
           {goals.map((goal) => (
-            <Card key={goal.id}>
-              <CardHeader className="pb-2">
-                <View className="flex items-center justify-between">
+            <Card key={goal.id} className="overflow-hidden">
+              <CardContent className="p-4">
+                {/* 植物成长展示 */}
+                <View 
+                  className="mb-4 bg-gradient-to-b from-emerald-50 to-white rounded-xl p-4 cursor-pointer"
+                  onClick={() => setShowPlantDetail(showPlantDetail === goal.id ? null : goal.id)}
+                >
+                  <PlantGrowth 
+                    seedType={goal.seedType || 'apple'}
+                    completedDays={goal.completedDays}
+                    targetDays={goal.targetDays}
+                  />
+                </View>
+                
+                {/* 目标信息 */}
+                <View className="flex items-center justify-between mb-2">
                   <View className="flex items-center gap-2">
                     {goal.status === 'completed' && (
                       <Check size={20} color="#10b981" />
                     )}
-                    <CardTitle className="text-lg">{goal.name}</CardTitle>
+                    <Text className="text-lg font-medium text-slate-800">
+                      {goal.name}
+                    </Text>
                   </View>
                   <Badge className={getCategoryColor(goal.category)}>
                     {goal.category}
                   </Badge>
                 </View>
-              </CardHeader>
-              <CardContent className="p-4">
+                
                 {goal.description && (
                   <Text className="text-sm text-slate-500 mb-3">
                     {goal.description}
@@ -245,7 +272,7 @@ const GoalsPage: FC = () => {
                 {/* 进度 */}
                 <View className="mb-3">
                   <View className="flex justify-between mb-1">
-                    <Text className="text-sm text-slate-500">进度</Text>
+                    <Text className="text-sm text-slate-500">成长进度</Text>
                     <Text className="text-sm font-medium text-emerald-600">
                       {goal.completedDays} / {goal.targetDays} 天
                     </Text>
@@ -285,11 +312,22 @@ const GoalsPage: FC = () => {
           <DialogContent className="max-w-sm">
             <DialogHeader>
               <DialogTitle>
-                {editingGoal ? '编辑目标' : '新建目标'}
+                {editingGoal ? '编辑目标' : '播种新目标 🌱'}
               </DialogTitle>
             </DialogHeader>
             
             <View className="space-y-4 p-4">
+              {/* 选择种子 */}
+              <View>
+                <Text className="block text-sm text-slate-700 mb-3 font-medium">
+                  选择你的种子 🌰
+                </Text>
+                <SeedSelector 
+                  selected={formData.seedType}
+                  onSelect={(seedType) => setFormData({ ...formData, seedType })}
+                />
+              </View>
+
               {/* 目标名称 */}
               <View>
                 <Text className="block text-sm text-slate-700 mb-2">目标名称</Text>
@@ -338,7 +376,7 @@ const GoalsPage: FC = () => {
 
               {/* 目标天数 */}
               <View>
-                <Text className="block text-sm text-slate-700 mb-2">目标天数</Text>
+                <Text className="block text-sm text-slate-700 mb-2">成长周期（天）</Text>
                 <View className="bg-slate-50 rounded-lg px-3 py-2">
                   <Input
                     type="number"
@@ -348,6 +386,9 @@ const GoalsPage: FC = () => {
                     onInput={(e) => setFormData({ ...formData, targetDays: parseInt(e.detail.value) || 30 })}
                   />
                 </View>
+                <Text className="text-xs text-slate-400 mt-1">
+                  建议设置 21-90 天，更容易养成习惯
+                </Text>
               </View>
 
               {/* 提交按钮 */}
@@ -355,7 +396,7 @@ const GoalsPage: FC = () => {
                 className="w-full bg-emerald-600 text-white"
                 onClick={editingGoal ? handleUpdateGoal : handleCreateGoal}
               >
-                <Text>{editingGoal ? '保存修改' : '创建目标'}</Text>
+                <Text>{editingGoal ? '保存修改' : '种下种子 🌱'}</Text>
               </Button>
             </View>
           </DialogContent>

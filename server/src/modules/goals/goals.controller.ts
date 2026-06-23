@@ -1,10 +1,24 @@
 import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common'
 import { GoalsService } from './goals.service'
 import type { NewGoal } from '@/db/schema'
+import { SEED_TYPES } from '@/db/schema'
 
 @Controller('goals')
 export class GoalsController {
   constructor(private readonly goalsService: GoalsService) {}
+
+  @Get('seeds')
+  async getSeedTypes() {
+    console.log('[GoalsController] GET /api/goals/seeds')
+    return {
+      code: 200,
+      msg: 'success',
+      data: Object.entries(SEED_TYPES).map(([key, value]) => ({
+        id: key,
+        ...value
+      }))
+    }
+  }
 
   @Get()
   async getAllGoals() {

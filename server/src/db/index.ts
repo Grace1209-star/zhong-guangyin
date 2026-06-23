@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import * as Database from 'better-sqlite3'
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
-import { goals, checkIns } from './schema'
+import { goals, checkIns, SEED_TYPES } from './schema'
 
 const sqlite = new (Database as any)('self-discipline.db')
 export const db: BetterSQLite3Database = drizzle(sqlite)
@@ -18,6 +18,7 @@ sqlite.exec(`
     start_date TEXT NOT NULL,
     end_date TEXT,
     status TEXT NOT NULL DEFAULT 'active',
+    seed_type TEXT NOT NULL DEFAULT 'apple',
     created_at TEXT NOT NULL DEFAULT (datetime('now')),
     updated_at TEXT NOT NULL DEFAULT (datetime('now'))
   )

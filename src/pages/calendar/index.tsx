@@ -7,7 +7,8 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Calendar } from '@/components/ui/calendar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Check, Flame, Clock } from 'lucide-react-taro'
+import { Check, Flame } from 'lucide-react-taro'
+import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
 
 interface CheckInRecord {
@@ -22,6 +23,9 @@ interface Goal {
   id: number
   name: string
   category: string
+  seedType: string
+  completedDays: number
+  targetDays: number
 }
 
 const CalendarPage: FC = () => {
@@ -29,8 +33,9 @@ const CalendarPage: FC = () => {
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
   const [loading, setLoading] = useState(true)
-  const [todayChecked, setTodayChecked] = useState(false)
   const [streakDays, setStreakDays] = useState(0)
+  const [wateringGoalId, setWateringGoalId] = useState<number | null>(null)
+  const [showWaterAnimation, setShowWaterAnimation] = useState(false)
 
   useLoad(() => {
     console.log('日历页面加载')
@@ -52,13 +57,6 @@ const CalendarPage: FC = () => {
       
       if (checkInsRes.data?.code === 200) {
         setCheckIns(checkInsRes.data.data || [])
-        
-        // 检查今天是否已打卡
-        const todayStr = new Date().toISOString().split('T')[0]
-        const todayRecords = (checkInsRes.data.data || []).filter(
-          (r: CheckInRecord) => r.date === todayStr
-        )
-        setTodayChecked(todayRecords.length > 0)
       }
 
       // 获取目标列表
@@ -89,25 +87,35 @@ const CalendarPage: FC = () => {
     }
   }
 
-  const handleCheckIn = async (goalId: number) => {
+  const handleCheckIn = async (goal: Goal) => {
     try {
+      // 触发浇水动画
+      setWateringGoalId(goal.id)
+      setShowWaterAnimation(true)
+      
       const todayStr = new Date().toISOString().split('T')[0]
       const res = await Network.request({
         url: '/api/checkins',
         method: 'POST',
         data: {
           date: todayStr,
-          goalId
+          goalId: goal.id
         }
       })
       console.log('打卡结果:', res.data)
       
       if (res.data?.code === 200) {
-        setTodayChecked(true)
-        loadData()
+        // 动画持续 2 秒后刷新数据
+        setTimeout(() => {
+          setShowWaterAnimation(false)
+          setWateringGoalId(null)
+          loadData()
+        }, 2000)
       }
     } catch (error) {
       console.error('打卡失败:', error)
+      setShowWaterAnimation(false)
+      setWateringGoalId(null)
     }
   }
 
@@ -134,21 +142,32 @@ const CalendarPage: FC = () => {
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
       {/* 标题区 */}
       <Text className="block text-2xl font-semibold text-slate-800 mb-2">
-        日历打卡
+        每日浇水 🌧️
       </Text>
 
       {/* 连续打卡 */}
       <View className="flex items-center gap-2 mb-6">
         <Flame size={20} color={streakDays > 0 ? '#f59e0b' : '#64748b'} />
         <Text className="text-sm text-slate-500">
-          已连续打卡 <Text className="font-bold text-amber-500">{streakDays}</Text> 天
+          已坚持浇水 <Text className="font-bold text-amber-500">{streakDays}</Text> 天
         </Text>
       </View>
+
+      {/* 浇水动画遮罩 */}
+      {showWaterAnimation && (
+        <View className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+          <View className="bg-white rounded-2xl p-8 flex flex-col items-center animate-bounce">
+            <Text className="text-6xl animate-pulse">💧</Text>
+            <Text className="text-2xl mt-4">浇水成功！</Text>
+            <Text className="text-slate-500 mt-2">你的植物正在成长...</Text>
+          </View>
+        </View>
+      )}
 
       {/* 日历卡片 */}
       <Card className="mb-4">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">本月打卡记录</CardTitle>
+          <CardTitle className="text-lg">本月浇水记录</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
           <Calendar
@@ -158,70 +177,108 @@ const CalendarPage: FC = () => {
           />
           {/* 已打卡日期显示 */}
           <View className="mt-4">
-            <Text className="text-sm text-slate-500 mb-2">已打卡日期:</Text>
+            <Text className="text-sm text-slate-500 mb-2">已浇水日期:</Text>
             {getCheckedDates().length > 0 ? (
-              <Text className="text-sm text-emerald-600">
-                {getCheckedDates().map(d => `${d.getMonth() + 1}/${d.getDate()}`).join(', ')}
-              </Text>
+              <View className="flex gap-2">
+                {getCheckedDates().slice(0, 7).map((_, i) => (
+                  <Text key={i} className="text-lg">🌱</Text>
+                ))}
+                {getCheckedDates().length > 7 && (
+                  <Text className="text-sm text-emerald-600">
+                    +{getCheckedDates().length - 7}天
+                  </Text>
+                )}
+              </View>
             ) : (
-              <Text className="text-sm text-slate-400">暂无打卡记录</Text>
+              <Text className="text-sm text-slate-400">暂无浇水记录</Text>
             )}
           </View>
         </CardContent>
       </Card>
 
-      {/* 今日打卡 */}
+      {/* 今日浇水 */}
       <Card className="mb-4">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">今日打卡</CardTitle>
+          <CardTitle className="text-lg">今日浇水 💧</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
-          {todayChecked ? (
-            <View className="flex items-center gap-2">
-              <Check size={24} color="#10b981" />
-              <Text className="text-emerald-600 font-medium">今日已打卡</Text>
+          {goals.length === 0 ? (
+            <View className="text-center py-4">
+              <Text className="text-4xl mb-2">🌱</Text>
+              <Text className="text-slate-500 text-sm">
+                你的果园还是空的，去「目标」页面播种吧
+              </Text>
             </View>
-          ) : goals.length === 0 ? (
-            <Text className="text-slate-500 text-sm">
-              暂无目标，请先在「目标」页面创建目标
-            </Text>
           ) : (
-            <View className="space-y-3">
-              {goals.map((goal) => (
-                <View
-                  key={goal.id}
-                  className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
-                >
-                  <View className="flex items-center gap-2">
-                    <Badge variant="outline" className="text-xs">
-                      {goal.category}
-                    </Badge>
-                    <Text className="text-slate-800">{goal.name}</Text>
-                  </View>
-                  <Button
-                    size="sm"
-                    className="bg-emerald-600 text-white"
-                    onClick={() => handleCheckIn(goal.id)}
+            <View className="space-y-4">
+              {goals.map((goal) => {
+                const todayStr = new Date().toISOString().split('T')[0]
+                const isCheckedToday = checkIns.some(
+                  (r) => r.date === todayStr && r.goalId === goal.id
+                )
+                
+                return (
+                  <View
+                    key={goal.id}
+                    className="bg-gradient-to-r from-emerald-50 to-slate-50 rounded-xl p-4"
                   >
-                    打卡
-                  </Button>
-                </View>
-              ))}
+                    {/* 植物展示 */}
+                    <View className="flex items-center justify-between mb-3">
+                      <View className="flex-1">
+                        <PlantGrowth 
+                          seedType={goal.seedType || 'apple'}
+                          completedDays={goal.completedDays}
+                          targetDays={goal.targetDays}
+                          isWatering={wateringGoalId === goal.id}
+                        />
+                      </View>
+                    </View>
+                    
+                    {/* 目标信息 */}
+                    <View className="flex items-center justify-between mt-2">
+                      <View className="flex items-center gap-2">
+                        <Badge variant="outline" className="text-xs">
+                          {goal.category}
+                        </Badge>
+                        <Text className="text-slate-800 font-medium">{goal.name}</Text>
+                      </View>
+                      
+                      {isCheckedToday ? (
+                        <View className="flex items-center gap-1 bg-emerald-100 px-3 py-1 rounded-full">
+                          <Check size={16} color="#10b981" />
+                          <Text className="text-emerald-600 text-sm">已浇水</Text>
+                        </View>
+                      ) : (
+                        <Button
+                          size="sm"
+                          className="bg-blue-500 text-white"
+                          onClick={() => handleCheckIn(goal)}
+                        >
+                          <Text>💧 浇水</Text>
+                        </Button>
+                      )}
+                    </View>
+                  </View>
+                )
+              })}
             </View>
           )}
         </CardContent>
       </Card>
 
-      {/* 最近打卡记录 */}
+      {/* 最近浇水记录 */}
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">最近记录</CardTitle>
+          <CardTitle className="text-lg">浇水日记 📝</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
           {checkIns.length === 0 ? (
-            <Text className="text-slate-500 text-sm text-center">
-              暂无打卡记录，开始你的自律之旅吧
-            </Text>
+            <View className="text-center py-4">
+              <Text className="text-3xl mb-2">🌱</Text>
+              <Text className="text-slate-500 text-sm">
+                开始你的种植之旅吧
+              </Text>
+            </View>
           ) : (
             <View className="space-y-3">
               {checkIns.slice(0, 5).map((record) => (
@@ -230,7 +287,7 @@ const CalendarPage: FC = () => {
                   className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
                 >
                   <View className="flex items-center gap-2">
-                    <Clock size={16} color="#64748b" />
+                    <Text className="text-xl">🌱</Text>
                     <Text className="text-slate-700">{formatDate(record.date)}</Text>
                   </View>
                   <Text className="text-slate-500 text-sm">{record.goalName}</Text>
