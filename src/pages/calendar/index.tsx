@@ -9,6 +9,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Check, Flame } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
+import GreetingHeader from '@/components/greeting-header'
 import type { FC } from 'react'
 
 interface CheckInRecord {
@@ -140,6 +141,9 @@ const CalendarPage: FC = () => {
 
   return (
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
+      {/* 每日问候语和天气 */}
+      <GreetingHeader />
+
       {/* 标题区 */}
       <Text className="block text-2xl font-semibold text-slate-800 mb-2">
         每日浇水 🌧️

@@ -3,7 +3,8 @@ export default defineAppConfig({
     'pages/calendar/index',
     'pages/goals/index',
     'pages/ai/index',
-    'pages/stats/index'
+    'pages/stats/index',
+    'pages/share/index'
   ],
   window: {
     backgroundTextStyle: 'light',
@@ -28,6 +29,12 @@ export default defineAppConfig({
         text: '目标',
         iconPath: './assets/tabbar/target.png',
         selectedIconPath: './assets/tabbar/target-active.png'
+      },
+      {
+        pagePath: 'pages/share/index',
+        text: '分享',
+        iconPath: './assets/tabbar/share.png',
+        selectedIconPath: './assets/tabbar/share-active.png'
       },
       {
         pagePath: 'pages/ai/index',

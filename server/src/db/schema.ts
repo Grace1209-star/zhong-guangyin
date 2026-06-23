@@ -41,3 +41,41 @@ export type Goal = typeof goals.$inferSelect
 export type NewGoal = typeof goals.$inferInsert
 export type CheckIn = typeof checkIns.$inferSelect
 export type NewCheckIn = typeof checkIns.$inferInsert
+
+// 分享交流表
+export const shares = sqliteTable('shares', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  content: text('content').notNull(),
+  author: text('author').notNull().default('匿名用户'),
+  goalId: integer('goal_id'),
+  goalName: text('goal_name'),
+  likes: integer('likes').notNull().default(0),
+  createdAt: text('created_at').notNull().default(new Date().toISOString())
+})
+
+export type Share = typeof shares.$inferSelect
+export type NewShare = typeof shares.$inferInsert
+
+// 名人名言库
+export const QUOTES = [
+  { text: '自律是自由的第一条件。', author: '黑格尔' },
+  { text: '成功不是将来才有的，而是从决定去做的那一刻起，持续累积而成。', author: '佚名' },
+  { text: '习惯若不是最好的仆人，便就是最差的主人。', author: '爱默生' },
+  { text: '自律是对自己最大的尊重。', author: '佚名' },
+  { text: '每一个优秀的人，都有一段沉默的时光。', author: '佚名' },
+  { text: '坚持不是一种毅力，而是一种习惯。', author: '佚名' },
+  { text: '你今天的努力，是幸运的伏笔。', author: '佚名' },
+  { text: '成功的秘诀就是每天都比别人多努力一点。', author: '佚名' },
+  { text: '任何值得做的事，就值得把它做好。', author: '佚名' },
+  { text: '不积跬步，无以至千里；不积小流，无以成江海。', author: '荀子' },
+  { text: '业精于勤，荒于嬉；行成于思，毁于随。', author: '韩愈' },
+  { text: '宝剑锋从磨砺出，梅花香自苦寒来。', author: '佚名' },
+  { text: '千里之行，始于足下。', author: '老子' },
+  { text: '天行健，君子以自强不息。', author: '周易' },
+  { text: '只有自律的人，才能获得真正的自由。', author: '康德' },
+  { text: '自律是一个人最好的风水。', author: '佚名' },
+  { text: '你的坚持，终将美好。', author: '佚名' },
+  { text: '每天进步一点点，就是成功的开始。', author: '佚名' },
+  { text: '优秀的习惯，是成功的阶梯。', author: '佚名' },
+  { text: '自律给我自由。', author: 'KEEP' },
+] as const

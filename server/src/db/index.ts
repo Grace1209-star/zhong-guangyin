@@ -1,7 +1,7 @@
 import { drizzle } from 'drizzle-orm/better-sqlite3'
 import * as Database from 'better-sqlite3'
 import type { BetterSQLite3Database } from 'drizzle-orm/better-sqlite3'
-import { goals, checkIns, SEED_TYPES } from './schema'
+import { goals, checkIns, shares, SEED_TYPES } from './schema'
 
 const sqlite = new (Database as any)('self-discipline.db')
 export const db: BetterSQLite3Database = drizzle(sqlite)
@@ -41,4 +41,20 @@ sqlite.exec(`
 
 sqlite.exec(`
   CREATE INDEX IF NOT EXISTS idx_check_in_goal_id ON check_in(goal_id)
+`)
+
+sqlite.exec(`
+  CREATE TABLE IF NOT EXISTS shares (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    content TEXT NOT NULL,
+    author TEXT NOT NULL DEFAULT '匿名用户',
+    goal_id INTEGER,
+    goal_name TEXT,
+    likes INTEGER NOT NULL DEFAULT 0,
+    created_at TEXT NOT NULL DEFAULT (datetime('now'))
+  )
+`)
+
+sqlite.exec(`
+  CREATE INDEX IF NOT EXISTS idx_shares_created_at ON shares(created_at)
 `)
