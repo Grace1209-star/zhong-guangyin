@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common'
-import { db } from '@/db'
-import { checkIns, goals } from '@/db/schema'
-import { count, eq, desc, sql } from 'drizzle-orm'
-import { CheckInsService } from '@/modules/checkins/checkins.service'
+import { getSupabaseClient } from '@/storage/database/supabase-client'
 
 @Injectable()
 export class StatsService {
-  constructor(private checkInsService: CheckInsService) {}
+  private getClient() {
+    return getSupabaseClient()
+  }
 
   async getOverview(): Promise<{
     totalCheckIns: number
@@ -20,25 +19,26 @@ export class StatsService {
     monthlyCheckIns: number
     mostCheckedCategory: string
   }> {
+    const supabase = this.getClient()
+    
     // 总打卡次数
-    const totalCheckInsResult = await db.select({ count: count() }).from(checkIns)
-    const totalCheckIns = totalCheckInsResult[0]?.count || 0
+    const { count: totalCheckIns } = await supabase.from('check_ins').select('*', { count: 'exact', head: true })
     
     // 目标统计
-    const allGoals = await db.select().from(goals)
-    const totalGoals = allGoals.length
-    const completedGoals = allGoals.filter(g => g.status === 'completed').length
-    const activeGoals = allGoals.filter(g => g.status === 'active').length
+    const { data: allGoals } = await supabase.from('goals').select('*')
+    const totalGoals = allGoals?.length || 0
+    const completedGoals = allGoals?.filter(g => g.status === 'completed').length || 0
+    const activeGoals = allGoals?.filter(g => g.status === 'active').length || 0
     
-    // 完成率（基于目标完成情况）
+    // 完成率
     const completionRate = totalGoals > 0 
       ? Math.round((completedGoals / totalGoals) * 100) 
       : 0
     
     // 连续打卡天数
-    const streakDays = await this.checkInsService.calculateStreak()
+    const streakDays = await this.calculateStreak()
     
-    // 最长连续打卡天数（需要计算历史最长）
+    // 最长连续打卡天数
     const longestStreak = await this.calculateLongestStreak()
     
     // 本周打卡趋势
@@ -51,7 +51,7 @@ export class StatsService {
     const mostCheckedCategory = await this.getMostCheckedCategory()
     
     return {
-      totalCheckIns,
+      totalCheckIns: totalCheckIns || 0,
       streakDays,
       longestStreak,
       totalGoals,
@@ -72,24 +72,34 @@ export class StatsService {
     targetDays: number
     progress: number
   }[]> {
-    const allGoals = await db.select().from(goals)
+    const supabase = this.getClient()
+    const { data: allGoals } = await supabase.from('goals').select('*')
     
-    return allGoals.map(goal => ({
+    return allGoals?.map(goal => ({
       goalId: goal.id,
       goalName: goal.name,
       category: goal.category,
-      completedDays: goal.completedDays,
-      targetDays: goal.targetDays,
-      progress: Math.min(100, Math.round((goal.completedDays / goal.targetDays) * 100))
-    }))
+      completedDays: goal.completed_days,
+      targetDays: goal.target_days,
+      progress: Math.min(100, Math.round((goal.completed_days / goal.target_days) * 100))
+    })) || []
+  }
+
+  private async calculateStreak(): Promise<number> {
+    const supabase = this.getClient()
+    const { data: allGoals } = await supabase.from('goals').select('streak_days')
+    
+    if (!allGoals || allGoals.length === 0) return 0
+    
+    // 返回所有目标中最高的连续天数
+    return Math.max(...allGoals.map(g => g.streak_days || 0))
   }
 
   private async calculateLongestStreak(): Promise<number> {
-    const allCheckIns = await db.select({ date: checkIns.date })
-      .from(checkIns)
-      .orderBy(desc(checkIns.date))
+    const supabase = this.getClient()
+    const { data: allCheckIns } = await supabase.from('check_ins').select('date').order('date', { ascending: false })
     
-    if (allCheckIns.length === 0) return 0
+    if (!allCheckIns || allCheckIns.length === 0) return 0
     
     const uniqueDates = [...new Set(allCheckIns.map(c => c.date))].sort().reverse()
     
@@ -113,6 +123,7 @@ export class StatsService {
   }
 
   private async getWeeklyCheckIns(): Promise<number[]> {
+    const supabase = this.getClient()
     const weekDays: number[] = []
     const today = new Date()
     
@@ -121,43 +132,38 @@ export class StatsService {
       date.setDate(date.getDate() - i)
       const dateStr = date.toISOString().split('T')[0]
       
-      const checkInsOnDate = await db.select({ count: count() })
-        .from(checkIns)
-        .where(eq(checkIns.date, dateStr))
-      
-      weekDays.push(Number(checkInsOnDate[0]?.count || 0))
+      const { count } = await supabase.from('check_ins').select('*', { count: 'exact', head: true }).eq('date', dateStr)
+      weekDays.push(count || 0)
     }
     
     return weekDays
   }
 
   private async getMonthlyCheckIns(): Promise<number> {
+    const supabase = this.getClient()
     const now = new Date()
     const firstDayOfMonth = new Date(now.getFullYear(), now.getMonth(), 1)
     const firstDayStr = firstDayOfMonth.toISOString().split('T')[0]
     
-    const result = await db.select({ count: count() })
-      .from(checkIns)
-      .where(sql`date >= ${firstDayStr}`)
-    
-    return result[0]?.count || 0
+    const { count } = await supabase.from('check_ins').select('*', { count: 'exact', head: true }).gte('date', firstDayStr)
+    return count || 0
   }
 
   private async getMostCheckedCategory(): Promise<string> {
-    // 获取所有打卡记录对应的目标
-    const allCheckIns = await db.select({ goalId: checkIns.goalId }).from(checkIns)
+    const supabase = this.getClient()
+    const { data: allCheckIns } = await supabase.from('check_ins').select('goal_id')
     
-    if (allCheckIns.length === 0) return '无'
+    if (!allCheckIns || allCheckIns.length === 0) return '无'
     
     // 获取每个目标的分类
+    const { data: allGoals } = await supabase.from('goals').select('id, category')
     const goalCategories: Record<number, string> = {}
-    const allGoals = await db.select().from(goals)
-    allGoals.forEach(g => goalCategories[g.id] = g.category)
+    allGoals?.forEach(g => goalCategories[g.id] = g.category)
     
     // 计算各分类的打卡次数
     const categoryCount: Record<string, number> = {}
     allCheckIns.forEach(c => {
-      const category = goalCategories[c.goalId] || '其他'
+      const category = goalCategories[c.goal_id] || '其他'
       categoryCount[category] = (categoryCount[category] || 0) + 1
     })
     

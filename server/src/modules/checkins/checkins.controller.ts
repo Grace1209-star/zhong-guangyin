@@ -1,6 +1,6 @@
 import { Controller, Get, Post, Body, Query } from '@nestjs/common'
 import { CheckInsService } from './checkins.service'
-import type { NewCheckIn } from '@/db/schema'
+import type { NewCheckIn } from '@/storage/database/shared/schema'
 
 @Controller('checkins')
 export class CheckInsController {

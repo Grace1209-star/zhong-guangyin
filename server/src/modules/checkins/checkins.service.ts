@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common'
-import { db } from '@/db'
-import { checkIns, goals } from '@/db/schema'
-import { eq, desc, count, sql } from 'drizzle-orm'
-import type { NewCheckIn, CheckIn } from '@/db/schema'
+import { getSupabaseClient } from '@/storage/database/supabase-client'
+import type { CheckIn, NewCheckIn } from '@/storage/database/shared/schema'
 import { GoalsService } from '@/modules/goals/goals.service'
 import { FruitsService } from '@/modules/fruits/fruits.service'
 
@@ -13,55 +11,74 @@ export class CheckInsService {
     private fruitsService: FruitsService
   ) {}
 
+  private getClient() {
+    return getSupabaseClient()
+  }
+
   async findAll(limit?: number): Promise<CheckIn[]> {
-    const query = db.select().from(checkIns).orderBy(desc(checkIns.createdAt))
+    const supabase = this.getClient()
+    let query = supabase.from('check_in').select('*').order('created_at', { ascending: false })
     if (limit) {
-      return await query.limit(limit)
+      const { data, error } = await query.limit(limit)
+      if (error) throw error
+      return data || []
     }
-    return await query
+    const { data, error } = await query
+    if (error) throw error
+    return data || []
   }
 
   async findByDate(date: string): Promise<CheckIn[]> {
-    return await db.select().from(checkIns).where(eq(checkIns.date, date))
+    const supabase = this.getClient()
+    const { data, error } = await supabase.from('check_in').select('*').eq('date', date)
+    if (error) throw error
+    return data || []
   }
 
   async findByGoalId(goalId: number): Promise<CheckIn[]> {
-    return await db.select().from(checkIns).where(eq(checkIns.goalId, goalId))
+    const supabase = this.getClient()
+    const { data, error } = await supabase.from('check_in').select('*').eq('goal_id', goalId)
+    if (error) throw error
+    return data || []
   }
 
   // 打卡并更新进度
   async create(checkInData: NewCheckIn): Promise<{ checkIn: CheckIn; goal: any; completed: boolean; streakReset: boolean }> {
+    const supabase = this.getClient()
+    
     // 自动添加今天的日期（YYYY-MM-DD格式）
     const today = new Date().toISOString().split('T')[0]
     const date = checkInData.date || today
     
     // 检查是否已存在同一天的打卡记录
     const existing = await this.findByDate(date)
-    const duplicate = existing.find(c => c.goalId === checkInData.goalId)
+    const duplicate = existing.find(c => c.goal_id === checkInData.goal_id)
     
     if (duplicate) {
       console.log('[CheckInsService] 今日已打卡，返回已有记录:', duplicate)
-      const goal = await this.goalsService.findById(checkInData.goalId)
+      const goal = await this.goalsService.findById(checkInData.goal_id!)
       return { checkIn: duplicate, goal, completed: goal?.status === 'completed', streakReset: false }
     }
 
     const now = new Date().toISOString()
     
     // 获取目标名称
-    const goalInfo = await this.goalsService.findById(checkInData.goalId!)
+    const goalInfo = await this.goalsService.findById(checkInData.goal_id!)
     if (!goalInfo) {
       throw new Error('目标不存在')
     }
     
-    const result = db.insert(checkIns).values({
-      goalId: checkInData.goalId!,
-      goalName: goalInfo.name,
+    const { data: result, error } = await supabase.from('check_in').insert({
+      goal_id: checkInData.goal_id!,
+      goal_name: goalInfo.name,
       date: date,
-      createdAt: now
-    }).returning().get()
+      created_at: now
+    }).select().single()
+
+    if (error) throw error
     
     // 更新目标的进度（累计天数 + 连续天数）
-    const { goal, completed, streakReset } = await this.goalsService.updateProgressAfterCheckIn(checkInData.goalId)
+    const { goal, completed, streakReset } = await this.goalsService.updateProgressAfterCheckIn(checkInData.goal_id)
     
     // 如果目标完成，收获果实
     if (completed && goal) {
@@ -69,17 +86,17 @@ export class CheckInsService {
       await this.fruitsService.harvestFruit({
         goalId: goal.id,
         goalName: goal.name,
-        seedType: goal.seedType,
-        targetDays: goal.targetDays,
-        cycleCount: goal.cycleCount
+        seedType: goal.seed_type,
+        targetDays: goal.target_days,
+        cycleCount: goal.cycle_count
       })
     }
 
     console.log('[CheckInsService] 打卡成功:', {
       goal: goal?.name,
-      completedDays: goal?.completedDays,
-      streakDays: goal?.streakDays,
-      totalCheckins: goal?.totalCheckins,
+      completedDays: goal?.completed_days,
+      streakDays: goal?.streak_days,
+      totalCheckins: goal?.total_checkins,
       completed,
       streakReset
     })
@@ -89,12 +106,14 @@ export class CheckInsService {
 
   // 计算全局连续打卡天数（所有目标合计）
   async calculateGlobalStreak(): Promise<number> {
-    const allCheckIns = db.select({ date: checkIns.date })
-      .from(checkIns)
-      .orderBy(desc(checkIns.date))
-      .all()
+    const supabase = this.getClient()
+    const { data: allCheckIns, error } = await supabase
+      .from('check_in')
+      .select('date')
+      .order('date', { ascending: false })
     
-    if (allCheckIns.length === 0) return 0
+    if (error) throw error
+    if (!allCheckIns || allCheckIns.length === 0) return 0
 
     const uniqueDates = [...new Set(allCheckIns.map(c => c.date))].sort().reverse()
     
@@ -126,26 +145,45 @@ export class CheckInsService {
     streakDays: number
     mostCheckedGoal: string | null
   }> {
-    const totalResult = db.select({ count: count() }).from(checkIns).all()
-    const totalCheckIns = totalResult[0]?.count || 0
+    const supabase = this.getClient()
+    
+    // 总打卡数
+    const { count: totalCheckIns, error: countError } = await supabase
+      .from('check_in')
+      .select('*', { count: 'exact', head: true })
+    
+    if (countError) throw countError
     
     const streakDays = await this.calculateGlobalStreak()
     
-    const mostCheckedResult = db.select({
-      goalId: checkIns.goalId,
-      goalName: checkIns.goalName,
-      count: count()
-    })
-      .from(checkIns)
-      .groupBy(checkIns.goalId, checkIns.goalName)
-      .orderBy(desc(sql`count(*)`))
-      .limit(1)
-      .all()
+    // 最多打卡的目标
+    const { data: groupedData, error: groupError } = await supabase
+      .from('check_in')
+      .select('goal_id, goal_name')
     
-    const mostCheckedGoal = mostCheckedResult[0]?.goalName || null
+    if (groupError) throw groupError
+    
+    // 手动计算每个目标的打卡次数
+    const goalCounts: Record<number, { name: string; count: number }> = {}
+    for (const checkIn of groupedData || []) {
+      if (!goalCounts[checkIn.goal_id]) {
+        goalCounts[checkIn.goal_id] = { name: checkIn.goal_name || '', count: 0 }
+      }
+      goalCounts[checkIn.goal_id].count++
+    }
+    
+    // 找出打卡最多的目标
+    let mostCheckedGoal: string | null = null
+    let maxCount = 0
+    for (const goalId in goalCounts) {
+      if (goalCounts[goalId].count > maxCount) {
+        maxCount = goalCounts[goalId].count
+        mostCheckedGoal = goalCounts[goalId].name
+      }
+    }
     
     return {
-      totalCheckIns,
+      totalCheckIns: totalCheckIns || 0,
       streakDays,
       mostCheckedGoal
     }

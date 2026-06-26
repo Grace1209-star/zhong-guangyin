@@ -1,7 +1,7 @@
 import { Controller, Get, Post, Put, Delete, Body, Param } from '@nestjs/common'
 import { GoalsService } from './goals.service'
-import type { NewGoal } from '@/db/schema'
-import { SEED_TYPES } from '@/db/schema'
+import type { NewGoal } from '@/storage/database/shared/schema'
+import { SEED_TYPES } from '@/storage/database/shared/schema'
 
 @Controller('goals')
 export class GoalsController {
@@ -13,9 +13,12 @@ export class GoalsController {
     return {
       code: 200,
       msg: 'success',
-      data: Object.entries(SEED_TYPES).map(([key, value]) => ({
-        id: key,
-        ...value
+      data: SEED_TYPES.map((seed) => ({
+        id: seed.value,
+        value: seed.value,
+        label: seed.label,
+        emoji: seed.emoji,
+        color: seed.color
       }))
     }
   }

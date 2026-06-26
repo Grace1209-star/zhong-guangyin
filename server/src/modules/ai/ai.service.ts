@@ -1,8 +1,6 @@
 import { Injectable } from '@nestjs/common'
 import { LLMClient, Config } from 'coze-coding-dev-sdk'
-import { db } from '@/db'
-import { goals, checkIns } from '@/db/schema'
-import { desc } from 'drizzle-orm'
+import { getSupabaseClient } from '@/storage/database/supabase-client'
 
 export interface MessageRecord {
   id: number
@@ -19,6 +17,10 @@ export class AiService {
   constructor() {
     const config = new Config()
     this.client = new LLMClient(config)
+  }
+
+  private getClient() {
+    return getSupabaseClient()
   }
 
   async getMessages(): Promise<MessageRecord[]> {
@@ -103,17 +105,23 @@ export class AiService {
 
   async analyzeProgress(): Promise<string> {
     // 获取用户目标数据
-    const allGoals = await db.select().from(goals)
-    const recentCheckIns = await db.select()
-      .from(checkIns)
-      .orderBy(desc(checkIns.createdAt))
+    const supabase = this.getClient()
+    
+    const { data: allGoals } = await supabase
+      .from('goals')
+      .select('*')
+    
+    const { data: recentCheckIns } = await supabase
+      .from('check_ins')
+      .select('*')
+      .order('created_at', { ascending: false })
       .limit(30)
 
     const stats = {
-      totalGoals: allGoals.length,
-      activeGoals: allGoals.filter(g => g.status === 'active').length,
-      completedGoals: allGoals.filter(g => g.status === 'completed').length,
-      recentCheckIns: recentCheckIns.length
+      totalGoals: allGoals?.length || 0,
+      activeGoals: allGoals?.filter(g => g.status === 'active').length || 0,
+      completedGoals: allGoals?.filter(g => g.status === 'completed').length || 0,
+      recentCheckIns: recentCheckIns?.length || 0
     }
 
     const prompt = `请分析用户的自律进度数据：

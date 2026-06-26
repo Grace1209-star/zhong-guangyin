@@ -1,45 +1,55 @@
 import { Injectable } from '@nestjs/common'
-import { db } from '@/db'
-import { goals, checkIns } from '@/db/schema'
-import { eq, desc } from 'drizzle-orm'
-import type { NewGoal, Goal } from '@/db/schema'
+import { getSupabaseClient } from '@/storage/database/supabase-client'
+import type { Goal, NewGoal } from '@/storage/database/shared/schema'
 
 @Injectable()
 export class GoalsService {
-  async findAll(): Promise<Goal[]> {
-    return await db.select().from(goals)
+  private getClient() {
+    return getSupabaseClient()
   }
 
-  async findById(id: number): Promise<Goal | undefined> {
-    const result = await db.select().from(goals).where(eq(goals.id, id))
-    return result[0]
+  async findAll(): Promise<Goal[]> {
+    const supabase = this.getClient()
+    const { data, error } = await supabase.from('goals').select('*')
+    if (error) throw error
+    return data || []
+  }
+
+  async findById(id: number): Promise<Goal | null> {
+    const supabase = this.getClient()
+    const { data, error } = await supabase.from('goals').select('*').eq('id', id).single()
+    if (error) return null
+    return data
   }
 
   async create(goalData: NewGoal): Promise<Goal> {
+    const supabase = this.getClient()
     const now = new Date().toISOString()
-    const result = await db.insert(goals).values({
+    const { data, error } = await supabase.from('goals').insert({
       ...goalData,
-      startDate: now,
-      createdAt: now,
-      updatedAt: now
-    }).returning()
-    return result[0]
+      start_date: now,
+      created_at: now,
+      updated_at: now
+    }).select().single()
+    if (error) throw error
+    return data
   }
 
-  async update(id: number, goalData: Partial<NewGoal>): Promise<Goal | undefined> {
+  async update(id: number, goalData: Partial<NewGoal>): Promise<Goal | null> {
+    const supabase = this.getClient()
     const now = new Date().toISOString()
-    const result = await db.update(goals)
-      .set({
-        ...goalData,
-        updatedAt: now
-      })
-      .where(eq(goals.id, id))
-      .returning()
-    return result[0]
+    const { data, error } = await supabase.from('goals').update({
+      ...goalData,
+      updated_at: now
+    }).eq('id', id).select().single()
+    if (error) return null
+    return data
   }
 
   async delete(id: number): Promise<void> {
-    await db.delete(goals).where(eq(goals.id, id))
+    const supabase = this.getClient()
+    const { error } = await supabase.from('goals').delete().eq('id', id)
+    if (error) throw error
   }
 
   // 打卡后更新目标进度（累计天数 + 连续天数）
@@ -47,21 +57,24 @@ export class GoalsService {
     const goal = await this.findById(id)
     if (!goal) throw new Error('Goal not found')
 
+    const supabase = this.getClient()
     const now = new Date()
     const today = now.toISOString().split('T')[0]
 
     // 获取该目标的所有打卡记录，按日期排序
-    const allCheckIns = db.select({ date: checkIns.date })
-      .from(checkIns)
-      .where(eq(checkIns.goalId, id))
-      .orderBy(desc(checkIns.date))
-      .all()
+    const { data: allCheckIns, error } = await supabase
+      .from('check_ins')
+      .select('date')
+      .eq('goal_id', id)
+      .order('date', { ascending: false })
+
+    if (error) throw error
 
     // 计算新的累计打卡次数
-    const newTotalCheckins = allCheckIns.length
+    const newTotalCheckins = allCheckIns?.length || 0
 
     // 计算连续打卡天数
-    const uniqueDates = [...new Set(allCheckIns.map(c => c.date))].sort().reverse()
+    const uniqueDates = [...new Set(allCheckIns?.map(c => c.date) || [])].sort().reverse()
     let newStreakDays = 0
     
     // 检查是否今天已打卡（连续性的起点）
@@ -80,31 +93,32 @@ export class GoalsService {
     }
 
     // 判断是否重置连续天数
-    const streakReset = goal.streakDays > 0 && newStreakDays < goal.streakDays
+    const streakReset = goal.streak_days > 0 && newStreakDays < goal.streak_days
 
     // 计算新的完成天数（累计有效打卡）
-    const newCompletedDays = Math.min(newTotalCheckins, goal.targetDays)
+    const newCompletedDays = Math.min(newTotalCheckins, goal.target_days)
 
     // 判断是否完成目标
-    const completed = newCompletedDays >= goal.targetDays
+    const completed = newCompletedDays >= goal.target_days
 
-    // 更新目标（使用正确的属性名）
-    const updateData: Record<string, unknown> = {
-      totalCheckins: newTotalCheckins,
-      completedDays: newCompletedDays,
-      streakDays: newStreakDays,
-      status: completed ? 'completed' : 'active',
-      updatedAt: now.toISOString()
-    }
+    // 更新目标
+    const { data: updatedGoal, error: updateError } = await supabase
+      .from('goals')
+      .update({
+        total_checkins: newTotalCheckins,
+        completed_days: newCompletedDays,
+        streak_days: newStreakDays,
+        status: completed ? 'completed' : 'active',
+        updated_at: now.toISOString()
+      })
+      .eq('id', id)
+      .select()
+      .single()
 
-    const result = db.update(goals)
-      .set(updateData)
-      .where(eq(goals.id, id))
-      .returning()
-      .get()
+    if (updateError) throw updateError
 
     return { 
-      goal: result, 
+      goal: updatedGoal, 
       completed,
       streakReset 
     }
@@ -115,31 +129,34 @@ export class GoalsService {
     const goal = await this.findById(id)
     if (!goal) throw new Error('Goal not found')
 
+    const supabase = this.getClient()
     const now = new Date().toISOString()
-    const newCycleCount = goal.cycleCount + 1
-    const targetDays = newTargetDays || goal.targetDays
+    const newCycleCount = goal.cycle_count + 1
+    const targetDays = newTargetDays || goal.target_days
 
-    const result = await db.update(goals)
-      .set({
-        targetDays: targetDays,
-        completedDays: 0,
-        totalCheckins: 0,
-        streakDays: 0,
-        cycleCount: newCycleCount,
+    const { data, error } = await supabase
+      .from('goals')
+      .update({
+        target_days: targetDays,
+        completed_days: 0,
+        total_checkins: 0,
+        streak_days: 0,
+        cycle_count: newCycleCount,
         status: 'active',
-        startDate: now,
-        updatedAt: now
+        start_date: now,
+        updated_at: now
       })
-      .where(eq(goals.id, id))
-      .returning()
-      .get()
+      .eq('id', id)
+      .select()
+      .single()
 
-    return result
+    if (error) throw error
+    return data
   }
 
   // 获取目标的进度百分比
   getProgressPercent(goal: Goal): number {
-    if (goal.targetDays === 0) return 0
-    return Math.min(100, Math.round((goal.completedDays / goal.targetDays) * 100))
+    if (goal.target_days === 0) return 0
+    return Math.min(100, Math.round((goal.completed_days / goal.target_days) * 100))
   }
 }

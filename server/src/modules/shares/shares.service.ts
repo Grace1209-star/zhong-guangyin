@@ -1,33 +1,68 @@
 import { Injectable } from '@nestjs/common'
-import { db } from '../../db'
-import { shares } from '../../db/schema'
-import { eq, desc } from 'drizzle-orm'
+import { getSupabaseClient } from '@/storage/database/supabase-client'
 
 @Injectable()
 export class SharesService {
+  private getClient() {
+    return getSupabaseClient()
+  }
+
   async findAll() {
-    const result = await db.select().from(shares).orderBy(desc(shares.createdAt)).limit(50)
-    return result
+    const supabase = this.getClient()
+    const { data, error } = await supabase.from('shares').select('*').order('created_at', { ascending: false }).limit(50)
+    if (error) throw error
+    return data?.map(s => ({
+      id: s.id,
+      content: s.content,
+      author: s.author,
+      goalId: s.goal_id,
+      goalName: s.goal_name,
+      likes: s.likes,
+      createdAt: s.created_at
+    })) || []
   }
 
   async create(data: { content: string; author: string; goalId?: number; goalName?: string }) {
-    const result = await db.insert(shares).values({
+    const supabase = this.getClient()
+    const { data: result, error } = await supabase.from('shares').insert({
       content: data.content,
       author: data.author,
-      goalId: data.goalId,
-      goalName: data.goalName,
-      createdAt: new Date().toISOString()
-    }).returning()
-    return result[0]
+      goal_id: data.goalId,
+      goal_name: data.goalName,
+      likes: 0,
+      created_at: new Date().toISOString()
+    }).select().single()
+    if (error) throw error
+    return {
+      id: result.id,
+      content: result.content,
+      author: result.author,
+      goalId: result.goal_id,
+      goalName: result.goal_name,
+      likes: result.likes,
+      createdAt: result.created_at
+    }
   }
 
   async like(id: number) {
-    const current = await db.select().from(shares).where(eq(shares.id, id))
-    if (current.length === 0) {
+    const supabase = this.getClient()
+    // 先获取当前点赞数
+    const { data: current, error: fetchError } = await supabase.from('shares').select('likes').eq('id', id).single()
+    if (fetchError || !current) {
       throw new Error('分享不存在')
     }
-    const newLikes = current[0].likes + 1
-    const result = await db.update(shares).set({ likes: newLikes }).where(eq(shares.id, id)).returning()
-    return result[0]
+    // 更新点赞数
+    const newLikes = current.likes + 1
+    const { data: result, error } = await supabase.from('shares').update({ likes: newLikes }).eq('id', id).select().single()
+    if (error) throw error
+    return {
+      id: result.id,
+      content: result.content,
+      author: result.author,
+      goalId: result.goal_id,
+      goalName: result.goal_name,
+      likes: result.likes,
+      createdAt: result.created_at
+    }
   }
 }
