@@ -28,6 +28,7 @@ interface Goal {
   description: string
   category: string
   seedType: string
+  difficulty: string  // 难度自评：easy/medium/hard
   completedDays: number   // 累计打卡天数
   streakDays: number      // 连续打卡天数
   targetDays: number      // 目标天数
@@ -58,12 +59,20 @@ const GoalsPage: FC = () => {
   const [seedType, setSeedType] = useState('apple')  // 默认选中苹果
   const [targetDays, setTargetDays] = useState('21')  // 默认选中21天
   const [customDays, setCustomDays] = useState('30') // 自定义天数默认30
+  const [difficulty, setDifficulty] = useState('medium') // 默认选中适中
   const [submitting, setSubmitting] = useState(false)
 
   const categories = ['学习', '健身', '阅读', '工作', '生活', '其他']
   
   // 周期选项
   const periodOptions = ['7天', '14天', '21天', '自定义']
+  
+  // 难度选项
+  const difficultyOptions = [
+    { value: 'easy', label: '轻松', emoji: '😊' },
+    { value: 'medium', label: '适中', emoji: '💪' },
+    { value: 'hard', label: '有挑战', emoji: '🔥' }
+  ]
 
   useLoad(() => {
     console.log('目标页面加载')
@@ -120,6 +129,7 @@ const GoalsPage: FC = () => {
             description,
             category,
             seedType,
+            difficulty,
             targetDays: parseInt(targetDays)
           }
         })
@@ -140,6 +150,7 @@ const GoalsPage: FC = () => {
             description,
             category,
             seedType,
+            difficulty,
             targetDays: parseInt(targetDays)
           }
         })
@@ -185,6 +196,7 @@ const GoalsPage: FC = () => {
     setDescription(goal.description || '')
     setCategory(goal.category)
     setSeedType(goal.seedType || 'apple')
+    setDifficulty(goal.difficulty || 'medium')
     setTargetDays(String(goal.targetDays || 21))
     setDialogOpen(true)
   }
@@ -194,6 +206,7 @@ const GoalsPage: FC = () => {
     setDescription('')
     setCategory('学习')
     setSeedType('apple')
+    setDifficulty('medium')
     setTargetDays('21')
   }
 
@@ -401,6 +414,35 @@ const GoalsPage: FC = () => {
                   </View>
                 </DialogContent>
               </Dialog>
+              
+              {/* 难度自评 */}
+              <View>
+                <Text className="text-sm text-slate-600 mb-2">这次挑战难度如何？</Text>
+                <View className="flex flex-row gap-2">
+                  {difficultyOptions.map((option) => (
+                    <View
+                      key={option.value}
+                      className={`flex-1 flex flex-col items-center justify-center py-2 rounded-xl ${
+                        difficulty === option.value
+                          ? 'bg-emerald-500'
+                          : 'bg-slate-100'
+                      }`}
+                      onClick={() => setDifficulty(option.value)}
+                    >
+                      <Text className="text-lg">{option.emoji}</Text>
+                      <Text
+                        className={`text-xs font-medium ${
+                          difficulty === option.value
+                            ? 'text-white'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        {option.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              </View>
               
               {/* 描述 */}
               <View>
