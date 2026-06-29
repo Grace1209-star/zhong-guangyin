@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Plus, Pencil, Trash2, Target, Flame, Leaf } from 'lucide-react-taro'
+import { Plus, Pencil, Trash2, Target, Sun, Sprout } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
 
@@ -508,14 +508,14 @@ const GoalsPage: FC = () => {
               <Text className="text-xs text-slate-500">播种数量</Text>
             </View>
             <View className="text-center">
-              <Flame size={24} color="#f59e0b" />
+              <Sun size={24} color="#f59e0b" />
               <Text className="block text-xl font-bold text-orange-500 mt-1">
                 {Math.max(...goals.map(g => g.streakDays || 0), 0)}
               </Text>
-              <Text className="text-xs text-slate-500">最长连续</Text>
+              <Text className="text-xs text-slate-500">☀️ 最长阳光</Text>
             </View>
             <View className="text-center">
-              <Leaf size={24} color="#059669" />
+              <Sprout size={24} color="#059669" />
               <Text className="block text-xl font-bold text-emerald-600 mt-1">
                 {goals.reduce((sum, g) => sum + (g.completedDays || 0), 0)}
               </Text>
@@ -591,18 +591,18 @@ const GoalsPage: FC = () => {
                     </View>
                   </View>
                   
-                  {/* 火苗 & 花盆 */}
+                  {/* 阳光 & 累计 */}
                   <View className="flex items-center gap-4 mb-2">
                     <View className="flex items-center gap-1">
-                      <Flame size={14} color={goal.streakDays > 0 ? '#f59e0b' : '#94a3b8'} />
+                      <Sun size={14} color={goal.streakDays > 0 ? '#f59e0b' : '#94a3b8'} />
                       <Text className="text-xs text-slate-500">
-                        连续 {goal.streakDays} 天
+                        ☀️ 阳光 {goal.streakDays} 天
                       </Text>
                     </View>
                     <View className="flex items-center gap-1">
-                      <Leaf size={14} color="#10b981" />
+                      <Sprout size={14} color="#10b981" />
                       <Text className="text-xs text-slate-500">
-                        累计 {goal.completedDays} 天
+                        🌱 累计 {goal.completedDays} 天
                       </Text>
                     </View>
                   </View>

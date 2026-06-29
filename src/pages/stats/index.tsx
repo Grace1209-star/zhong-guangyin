@@ -5,7 +5,7 @@ import { Network } from '@/network'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ChartBar, TrendingUp, Flame, Calendar, Award } from 'lucide-react-taro'
+import { ChartBar, TrendingUp, Sun, Calendar, Award } from 'lucide-react-taro'
 import type { FC } from 'react'
 
 interface StatsData {
@@ -142,25 +142,25 @@ const StatsPage: FC = () => {
           </CardContent>
         </Card>
 
-        {/* 连续天数 */}
+        {/* 阳光天数 */}
         <Card>
           <CardContent className="p-4 text-center">
-            <Flame size={24} color={stats.streakDays > 0 ? '#f59e0b' : '#64748b'} className="mx-auto mb-2" />
+            <Sun size={24} color={stats.streakDays > 0 ? '#f59e0b' : '#64748b'} className="mx-auto mb-2" />
             <Text className="text-xl font-bold text-amber-500">
               {stats.streakDays}
             </Text>
-            <Text className="text-sm text-slate-500">连续天数</Text>
+            <Text className="text-sm text-slate-500">☀️ 阳光天数</Text>
           </CardContent>
         </Card>
 
-        {/* 最长连续 */}
+        {/* 最长阳光 */}
         <Card>
           <CardContent className="p-4 text-center">
             <TrendingUp size={24} color="#3b82f6" className="mx-auto mb-2" />
             <Text className="text-xl font-bold text-blue-600">
               {stats.longestStreak}
             </Text>
-            <Text className="text-sm text-slate-500">最长连续</Text>
+            <Text className="text-sm text-slate-500">最长阳光</Text>
           </CardContent>
         </Card>
 

@@ -24,8 +24,8 @@ interface Goal {
   name: string
   category: string
   seedType: string
-  completedDays: number  // 累计打卡天数（花盆进度）
-  streakDays: number     // 连续打卡天数（火苗）
+  completedDays: number  // 累计打卡天数（🌱累计）
+  streakDays: number     // 连续打卡天数（☀️阳光）
   targetDays: number
   status: string
 }
@@ -119,12 +119,16 @@ const CalendarPage: FC = () => {
     return checkIns.map((r) => r.date)
   }
 
-  // 计算总累计天数和总连续天数
+  // 计算总累计天数和总连续天数，以及今天是否有打卡
   const getTotalStats = () => {
     const totalCompleted = goals.reduce((sum, g) => sum + (g.completedDays || 0), 0)
     const maxStreak = Math.max(...goals.map(g => g.streakDays || 0), 0)
-    return { totalCompleted, maxStreak }
+    const todayStr = new Date().toISOString().split('T')[0]
+    const checkedToday = checkIns.some(r => r.date === todayStr)
+    return { totalCompleted, maxStreak, checkedToday }
   }
+
+  const { totalCompleted, maxStreak, checkedToday } = getTotalStats()
 
   // 获取本周日期列表（从周一到周日）
   const getWeekDates = (): WeekDate[] => {
@@ -158,8 +162,6 @@ const CalendarPage: FC = () => {
     )
   }
 
-  const { totalCompleted, maxStreak } = getTotalStats()
-
   return (
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
       {/* 每日问候语和天气 */}
@@ -176,15 +178,15 @@ const CalendarPage: FC = () => {
 
       {/* 阳光（连续打卡）& 累计（总打卡天数）分开展示 */}
       <View className="flex items-center gap-4 mb-6">
-        {/* 阳光 - 连续打卡天数 */}
-        <View className="flex items-center gap-1 px-4 py-3 bg-orange-50 rounded-xl">
-          <Text className="text-xl">☀️</Text>
+        {/* 阳光 - 连续打卡天数（断签时显示多云） */}
+        <View className={`flex items-center gap-1 px-4 py-3 rounded-xl ${checkedToday ? 'bg-orange-50' : 'bg-slate-100'}`}>
+          <Text className="text-xl">{checkedToday ? '☀️' : '☁️'}</Text>
           <Text className="text-sm text-slate-600">
-            阳光 <Text className="font-bold text-orange-500">{maxStreak}</Text> 天
+            {checkedToday ? '阳光' : '多云'} <Text className={`font-bold ${checkedToday ? 'text-orange-500' : 'text-slate-500'}`}>{maxStreak}</Text> 天
           </Text>
         </View>
         
-        {/* 累计 - 总打卡天数 */}
+        {/* 累计 - 总打卡天数（不受断签影响） */}
         <View className="flex items-center gap-1 px-4 py-3 bg-emerald-50 rounded-xl">
           <Text className="text-xl">🌱</Text>
           <Text className="text-sm text-slate-600">
@@ -239,14 +241,14 @@ const CalendarPage: FC = () => {
               {(() => {
                 const todayStr = new Date().toISOString().split('T')[0]
                 const activeGoals = goals.filter(g => g.status !== 'completed')
-                const checkedToday = activeGoals.filter(g => 
+                const checkedGoalsToday = activeGoals.filter(g => 
                   checkIns.some(r => r.date === todayStr && r.goalId === g.id)
                 )
                 
                 return (
                   <View className="mb-4 px-3 py-2 bg-slate-50 rounded-xl">
                     <Text className="text-sm text-slate-600">
-                      今日已完成：<Text className="font-bold text-emerald-500">{checkedToday.length}</Text>/<Text className="font-bold">{activeGoals.length}</Text> 个目标
+                      今日已完成：<Text className="font-bold text-emerald-500">{checkedGoalsToday.length}</Text>/<Text className="font-bold">{activeGoals.length}</Text> 个目标
                     </Text>
                   </View>
                 )

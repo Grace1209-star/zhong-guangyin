@@ -24,9 +24,9 @@ const FRUIT_EMOJIS: Record<string, string> = {
 
 interface PlantGrowthProps {
   seedType: string
-  completedDays: number  // 累计打卡天数（花盆进度）
+  completedDays: number  // 累计打卡天数（🌱累计进度）
   targetDays: number
-  streakDays?: number    // 连续打卡天数（火苗）
+  streakDays?: number    // 连续打卡天数（☀️阳光）
   isWatering?: boolean
 }
 
@@ -78,11 +78,11 @@ export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 
 
   return (
     <View className="flex flex-col items-center">
-      {/* 连续打卡火苗 */}
+      {/* 阳光连续打卡 */}
       {streakDays > 0 && (
         <View className="mb-2 flex items-center gap-1">
-          <Text className="text-xl animate-pulse">🔥</Text>
-          <Text className="text-sm text-orange-600 font-bold">{streakDays}天连续</Text>
+          <Text className="text-xl animate-pulse">☀️</Text>
+          <Text className="text-sm text-orange-600 font-bold">{streakDays}天阳光</Text>
         </View>
       )}
       
