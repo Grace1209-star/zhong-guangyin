@@ -234,66 +234,110 @@ const CalendarPage: FC = () => {
               </Text>
             </View>
           ) : (
-            <View className="space-y-4">
-              {goals.map((goal) => {
+            <View>
+              {/* 今日完成进度 */}
+              {(() => {
                 const todayStr = new Date().toISOString().split('T')[0]
-                const isCheckedToday = checkIns.some(
-                  (r) => r.date === todayStr && r.goalId === goal.id
+                const activeGoals = goals.filter(g => g.status !== 'completed')
+                const checkedToday = activeGoals.filter(g => 
+                  checkIns.some(r => r.date === todayStr && r.goalId === g.id)
                 )
                 
                 return (
-                  <View
-                    key={goal.id}
-                    className="bg-gradient-to-r from-emerald-50 to-slate-50 rounded-xl p-4"
-                  >
-                    {/* 植物展示 */}
-                    <View className="flex items-center justify-between mb-3">
-                      <View className="flex-1">
-                        <PlantGrowth 
-                          seedType={goal.seedType || 'apple'}
-                          completedDays={goal.completedDays}
-                          targetDays={goal.targetDays}
-                          streakDays={goal.streakDays}
-                          isWatering={wateringGoalId === goal.id}
-                        />
-                      </View>
-                    </View>
-                    
-                    {/* 目标信息 */}
-                    <View className="flex items-center justify-between mt-2">
-                      <View className="flex items-center gap-2">
-                        <Badge variant="outline" className="text-xs">
-                          {goal.category}
-                        </Badge>
-                        <Text className="text-slate-800 font-medium">{goal.name}</Text>
-                      </View>
-                      
-                      {isCheckedToday ? (
-                        <View className="flex items-center gap-1 bg-emerald-100 px-3 py-1 rounded-full">
-                          <Check size={16} color="#10b981" />
-                          <Text className="text-emerald-600 text-sm">已浇水</Text>
-                        </View>
-                      ) : (
-                        <Button
-                          size="sm"
-                          className="bg-blue-500 text-white"
-                          onClick={() => handleCheckIn(goal)}
-                        >
-                          <Text>💧 浇水</Text>
-                        </Button>
-                      )}
-                    </View>
-                    
-                    {/* 完成提示 */}
-                    {goal.status === 'completed' && (
-                      <View className="mt-2 flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-lg">
-                        <Text className="text-xl">🎉</Text>
-                        <Text className="text-amber-600 text-sm font-medium">已完成一轮！果实已存入藏品柜</Text>
-                      </View>
-                    )}
+                  <View className="mb-4 px-3 py-2 bg-slate-50 rounded-xl">
+                    <Text className="text-sm text-slate-600">
+                      今日已完成：<Text className="font-bold text-emerald-500">{checkedToday.length}</Text>/<Text className="font-bold">{activeGoals.length}</Text> 个目标
+                    </Text>
                   </View>
                 )
-              })}
+              })()}
+              
+              {/* 目标列表 */}
+              <View className="space-y-4">
+                {goals.filter(g => g.status !== 'completed').map((goal) => {
+                  const todayStr = new Date().toISOString().split('T')[0]
+                  const isCheckedToday = checkIns.some(
+                    (r) => r.date === todayStr && r.goalId === goal.id
+                  )
+                  
+                  return (
+                    <View
+                      key={goal.id}
+                      className="bg-gradient-to-r from-emerald-50 to-slate-50 rounded-xl p-4"
+                    >
+                      {/* 植物展示 */}
+                      <View className="flex items-center justify-between mb-3">
+                        <View className="flex-1">
+                          <PlantGrowth 
+                            seedType={goal.seedType || 'apple'}
+                            completedDays={goal.completedDays}
+                            targetDays={goal.targetDays}
+                            streakDays={goal.streakDays}
+                            isWatering={wateringGoalId === goal.id}
+                          />
+                        </View>
+                      </View>
+                      
+                      {/* 目标信息 */}
+                      <View className="flex items-center justify-between mt-2">
+                        <View className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-xs">
+                            {goal.category}
+                          </Badge>
+                          <Text className="text-slate-800 font-medium">{goal.name}</Text>
+                        </View>
+                        
+                        {isCheckedToday ? (
+                          <View className="flex items-center gap-1 bg-emerald-100 px-3 py-1 rounded-full">
+                            <Check size={16} color="#10b981" />
+                            <Text className="text-emerald-600 text-sm">已浇水</Text>
+                          </View>
+                        ) : (
+                          <Button
+                            size="sm"
+                            className="bg-orange-400 text-white rounded-full px-4"
+                            onClick={() => handleCheckIn(goal)}
+                          >
+                            <Text>今天也要长大哦 🌱</Text>
+                          </Button>
+                        )}
+                      </View>
+                      
+                      {/* 完成提示 */}
+                      {goal.status === 'completed' && (
+                        <View className="mt-2 flex items-center gap-2 bg-amber-50 px-3 py-2 rounded-lg">
+                          <Text className="text-xl">🎉</Text>
+                          <Text className="text-amber-600 text-sm font-medium">已完成一轮！果实已存入藏品柜</Text>
+                        </View>
+                      )}
+                    </View>
+                  )
+                })}
+              </View>
+              
+              {/* 全部完成提示 */}
+              {(() => {
+                const todayStr = new Date().toISOString().split('T')[0]
+                const activeGoals = goals.filter(g => g.status !== 'completed')
+                const allDone = activeGoals.length > 0 && activeGoals.every(g => 
+                  checkIns.some(r => r.date === todayStr && r.goalId === g.id)
+                )
+                
+                if (allDone) {
+                  return (
+                    <View className="mt-4 flex flex-col items-center py-4 bg-gradient-to-r from-emerald-100 to-teal-50 rounded-xl">
+                      <Text className="text-2xl mb-2">✨</Text>
+                      <Text className="text-emerald-600 font-medium">
+                        今天已经长大啦 ✨
+                      </Text>
+                      <Text className="text-sm text-emerald-500 mt-1">
+                        明天继续加油哦！
+                      </Text>
+                    </View>
+                  )
+                }
+                return null
+              })()}
             </View>
           )}
         </CardContent>
