@@ -5,7 +5,6 @@ import { Network } from '@/network'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { Calendar } from '@/components/ui/calendar'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Check } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
@@ -31,8 +30,13 @@ interface Goal {
   status: string
 }
 
+interface WeekDate {
+  dateStr: string
+  day: number
+  weekday: string
+}
+
 const CalendarPage: FC = () => {
-  const [selectedDate, setSelectedDate] = useState<Date | undefined>(new Date())
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
   const [loading, setLoading] = useState(true)
@@ -115,16 +119,33 @@ const CalendarPage: FC = () => {
     return checkIns.map((r) => r.date)
   }
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr)
-    return `${date.getMonth() + 1}月${date.getDate()}日`
-  }
-
   // 计算总累计天数和总连续天数
   const getTotalStats = () => {
     const totalCompleted = goals.reduce((sum, g) => sum + (g.completedDays || 0), 0)
     const maxStreak = Math.max(...goals.map(g => g.streakDays || 0), 0)
     return { totalCompleted, maxStreak }
+  }
+
+  // 获取本周日期列表（从周一到周日）
+  const getWeekDates = (): WeekDate[] => {
+    const today = new Date()
+    const dayOfWeek = today.getDay() // 0是周日，1是周一
+    const mondayOffset = dayOfWeek === 0 ? -6 : 1 - dayOfWeek // 获取周一的偏移量
+    
+    const weekDates: WeekDate[] = []
+    const weekdays = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+    
+    for (let i = 0; i < 7; i++) {
+      const date = new Date(today)
+      date.setDate(today.getDate() + mondayOffset + i)
+      weekDates.push({
+        dateStr: date.toISOString().split('T')[0],
+        day: date.getDate(),
+        weekday: weekdays[i]
+      })
+    }
+    
+    return weekDates
   }
 
   if (loading) {
@@ -172,61 +193,29 @@ const CalendarPage: FC = () => {
         </View>
       </View>
 
-      {/* 浇水动画遮罩 */}
-      {showWaterAnimation && (
-        <View style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100
-        }}
-        >
-          <View className="bg-white rounded-2xl p-8 flex flex-col items-center">
-            <View className="animate-bounce">
-              <Text className="text-6xl animate-pulse">💧</Text>
+      {/* 果园场景占位区域 - 主视觉 */}
+      <Card className="mb-4 overflow-hidden">
+        <CardContent className="p-0">
+          <View 
+            className="w-full h-48 flex flex-col items-center justify-center"
+            style={{
+              background: 'linear-gradient(180deg, #e0f7fa 0%, #b2ebf2 50%, #80cbc4 100%)'
+            }}
+          >
+            {/* 装饰元素 */}
+            <View className="flex items-center gap-4 mb-3">
+              <Text className="text-4xl">🌳</Text>
+              <Text className="text-4xl">🌿</Text>
+              <Text className="text-4xl">🌻</Text>
+              <Text className="text-4xl">🌳</Text>
             </View>
-            <Text className="text-2xl mt-4 font-semibold text-emerald-600">浇水成功！</Text>
-            <Text className="text-slate-500 mt-2">你的植物正在成长...</Text>
-            <View className="mt-4 flex gap-2">
-              <Text className="text-2xl animate-pulse">🌱</Text>
-              <Text className="text-2xl">→</Text>
-              <Text className="text-2xl animate-pulse">🌿</Text>
-            </View>
-          </View>
-        </View>
-      )}
-
-      {/* 日历卡片 */}
-      <Card className="mb-4">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-lg">本月浇水记录 📅</CardTitle>
-        </CardHeader>
-        <CardContent className="p-4">
-          <Calendar
-            mode="single"
-            selected={selectedDate}
-            onSelect={setSelectedDate}
-          />
-          
-          {/* 已打卡日期绿叶标记 */}
-          <View className="mt-4">
-            <Text className="text-sm text-slate-500 mb-2">已浇水日期（绿叶标记）:</Text>
-            <View className="flex flex-wrap gap-2">
-              {getCheckedDates().length > 0 ? (
-                getCheckedDates().slice(0, 14).map((dateStr, i) => (
-                  <View key={i} className="flex items-center gap-1 px-2 py-1 bg-emerald-50 rounded-full">
-                    <Text className="text-sm">🌱</Text>
-                    <Text className="text-xs text-emerald-600">{formatDate(dateStr)}</Text>
-                  </View>
-                ))
-              ) : (
-                <Text className="text-sm text-slate-400">暂无浇水记录</Text>
-              )}
-              {getCheckedDates().length > 14 && (
-                <Text className="text-sm text-emerald-600 px-2">
-                  +{getCheckedDates().length - 14}天
-                </Text>
-              )}
-            </View>
+            {/* 提示文字 */}
+            <Text className="text-lg text-emerald-700 font-medium">
+              你的果园正在生长中 🌱
+            </Text>
+            <Text className="text-sm text-emerald-600 mt-2">
+              每日浇水，收获满满果实
+            </Text>
           </View>
         </CardContent>
       </Card>
@@ -241,7 +230,7 @@ const CalendarPage: FC = () => {
             <View className="text-center py-4">
               <Text className="text-4xl mb-2">🌱</Text>
               <Text className="text-slate-500 text-sm">
-                你的果园还是空的，去「目标」页面播种吧
+                你的果园还是空的，去「播种」页面播种吧
               </Text>
             </View>
           ) : (
@@ -310,37 +299,61 @@ const CalendarPage: FC = () => {
         </CardContent>
       </Card>
 
-      {/* 最近浇水记录 */}
-      <Card>
+      {/* 本周浇水记录 - 次要组件 */}
+      <Card className="mb-4">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">浇水日记 📝</CardTitle>
+          <CardTitle className="text-sm text-slate-600">本周记录 📅</CardTitle>
         </CardHeader>
-        <CardContent className="p-4">
-          {checkIns.length === 0 ? (
-            <View className="text-center py-4">
-              <Text className="text-3xl mb-2">🌱</Text>
-              <Text className="text-slate-500 text-sm">
-                开始你的种植之旅吧
-              </Text>
-            </View>
-          ) : (
-            <View className="space-y-3">
-              {checkIns.slice(0, 5).map((record) => (
+        <CardContent className="p-3">
+          {/* 一周日期横向展示 */}
+          <View className="flex flex-row justify-between">
+            {getWeekDates().map((dateInfo, i) => {
+              const isChecked = getCheckedDates().includes(dateInfo.dateStr)
+              const isToday = dateInfo.dateStr === new Date().toISOString().split('T')[0]
+              
+              return (
                 <View
-                  key={record.id}
-                  className="flex items-center justify-between p-3 bg-slate-50 rounded-lg"
+                  key={i}
+                  className={`flex flex-col items-center py-2 px-2 rounded-lg ${
+                    isChecked ? 'bg-emerald-100' : 'bg-slate-50'
+                  } ${isToday ? 'border border-emerald-400' : ''}`}
                 >
-                  <View className="flex items-center gap-2">
-                    <Text className="text-xl">🌱</Text>
-                    <Text className="text-slate-700">{formatDate(record.date)}</Text>
-                  </View>
-                  <Text className="text-slate-500 text-sm">{record.goalName}</Text>
+                  <Text className="text-xs text-slate-500">{dateInfo.weekday}</Text>
+                  <Text className={`text-sm font-medium ${isChecked ? 'text-emerald-600' : 'text-slate-400'}`}>
+                    {dateInfo.day}
+                  </Text>
+                  {isChecked && (
+                    <Text className="text-xs">🌱</Text>
+                  )}
                 </View>
-              ))}
-            </View>
-          )}
+              )
+            })}
+          </View>
         </CardContent>
       </Card>
+
+      {/* 浇水动画遮罩 */}
+      {showWaterAnimation && (
+        <View style={{
+          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100
+        }}
+        >
+          <View className="bg-white rounded-2xl p-8 flex flex-col items-center">
+            <View className="animate-bounce">
+              <Text className="text-6xl animate-pulse">💧</Text>
+            </View>
+            <Text className="text-2xl mt-4 font-semibold text-emerald-600">浇水成功！</Text>
+            <Text className="text-slate-500 mt-2">你的植物正在成长...</Text>
+            <View className="mt-4 flex gap-2">
+              <Text className="text-2xl animate-pulse">🌱</Text>
+              <Text className="text-2xl">→</Text>
+              <Text className="text-2xl animate-pulse">🌿</Text>
+            </View>
+          </View>
+        </View>
+      )}
     </View>
   )
 }
