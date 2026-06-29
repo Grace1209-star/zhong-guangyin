@@ -1,6 +1,6 @@
-import { View, Text } from '@tarojs/components'
+import { View, Text, ScrollView } from '@tarojs/components'
 import Taro, { useLoad, useDidShow } from '@tarojs/taro'
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { Network } from '@/network'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -12,13 +12,15 @@ import { Plus, Pencil, Trash2, Target, Flame, Leaf } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
 
-interface Seed {
-  type: string
-  name: string
-  emoji: string
-  color: string
-  description: string
-}
+// 固定的种子类型列表
+const SEED_TYPES = [
+  { type: 'apple', name: '苹果', emoji: '🍎' },
+  { type: 'orange', name: '橙子', emoji: '🍊' },
+  { type: 'lemon', name: '柠檬', emoji: '🍋' },
+  { type: 'grape', name: '葡萄', emoji: '🍇' },
+  { type: 'peach', name: '桃子', emoji: '🍑' },
+  { type: 'strawberry', name: '草莓', emoji: '🍓' }
+]
 
 interface Goal {
   id: number
@@ -43,7 +45,6 @@ const PLACEHOLDER_EXAMPLES = [
 
 const GoalsPage: FC = () => {
   const [goals, setGoals] = useState<Goal[]>([])
-  const [seeds, setSeeds] = useState<Seed[]>([])
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
@@ -53,7 +54,7 @@ const GoalsPage: FC = () => {
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('学习')
-  const [seedType, setSeedType] = useState('apple')
+  const [seedType, setSeedType] = useState('apple')  // 默认选中苹果
   const [targetDays, setTargetDays] = useState('21')
   const [submitting, setSubmitting] = useState(false)
 
@@ -61,7 +62,6 @@ const GoalsPage: FC = () => {
 
   useLoad(() => {
     console.log('目标页面加载')
-    loadSeeds()
     // 随机选择示例文案
     const randomIndex = Math.floor(Math.random() * PLACEHOLDER_EXAMPLES.length)
     setRandomPlaceholder(PLACEHOLDER_EXAMPLES[randomIndex])
@@ -73,20 +73,6 @@ const GoalsPage: FC = () => {
     const randomIndex = Math.floor(Math.random() * PLACEHOLDER_EXAMPLES.length)
     setRandomPlaceholder(PLACEHOLDER_EXAMPLES[randomIndex])
   })
-
-  const loadSeeds = async () => {
-    try {
-      const res = await Network.request({
-        url: '/api/goals/seeds',
-        method: 'GET'
-      })
-      if (res.data?.code === 200) {
-        setSeeds(res.data.data || [])
-      }
-    } catch (error) {
-      console.error('加载种子类型失败:', error)
-    }
-  }
 
   const loadGoals = async () => {
     setLoading(true)
@@ -284,6 +270,32 @@ const GoalsPage: FC = () => {
                 </Text>
               </View>
               
+              {/* 种子类型选择器 */}
+              <View>
+                <Text className="text-sm text-slate-600 mb-2">选择一颗种子</Text>
+                <ScrollView scrollX className="whitespace-nowrap pb-2" style={{ width: '100%' }}>
+                  <View className="flex flex-row gap-3">
+                    {SEED_TYPES.map((seed) => (
+                      <View
+                        key={seed.type}
+                        className={`flex-shrink-0 flex flex-col items-center justify-center px-4 py-3 rounded-xl transition-all ${
+                          seedType === seed.type
+                            ? 'border-2 border-emerald-500 bg-emerald-50'
+                            : 'border border-slate-200 bg-white'
+                        }`}
+                        style={{ minWidth: '70px' }}
+                        onClick={() => setSeedType(seed.type)}
+                      >
+                        <Text className="text-2xl">{seed.emoji}</Text>
+                        <Text className={`text-xs mt-1 ${seedType === seed.type ? 'text-emerald-600 font-medium' : 'text-slate-500'}`}>
+                          {seed.name}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </ScrollView>
+              </View>
+              
               {/* 目标天数 */}
               <View>
                 <Text className="text-sm text-slate-600 mb-1">坚持多少天？</Text>
@@ -326,25 +338,6 @@ const GoalsPage: FC = () => {
                       onClick={() => setCategory(cat)}
                     >
                       <Text>{cat}</Text>
-                    </Button>
-                  ))}
-                </View>
-              </View>
-              
-              {/* 种子类型 */}
-              <View>
-                <Text className="text-sm text-slate-600 mb-1">选择种子</Text>
-                <View className="flex flex-wrap gap-2">
-                  {seeds.map((seed) => (
-                    <Button
-                      key={seed.type}
-                      size="sm"
-                      variant={seedType === seed.type ? 'default' : 'outline'}
-                      onClick={() => setSeedType(seed.type)}
-                      className={seedType === seed.type ? `bg-${seed.color}-500` : ''}
-                    >
-                      <Text className="text-xl mr-1">{seed.emoji}</Text>
-                      <Text>{seed.name}</Text>
                     </Button>
                   ))}
                 </View>
