@@ -49,16 +49,21 @@ const GoalsPage: FC = () => {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
   const [randomPlaceholder, setRandomPlaceholder] = useState('')
+  const [customDaysDialogOpen, setCustomDaysDialogOpen] = useState(false)
   
   // 表单数据
   const [name, setName] = useState('')
   const [description, setDescription] = useState('')
   const [category, setCategory] = useState('学习')
   const [seedType, setSeedType] = useState('apple')  // 默认选中苹果
-  const [targetDays, setTargetDays] = useState('21')
+  const [targetDays, setTargetDays] = useState('21')  // 默认选中21天
+  const [customDays, setCustomDays] = useState('30') // 自定义天数默认30
   const [submitting, setSubmitting] = useState(false)
 
   const categories = ['学习', '健身', '阅读', '工作', '生活', '其他']
+  
+  // 周期选项
+  const periodOptions = ['7天', '14天', '21天', '自定义']
 
   useLoad(() => {
     console.log('目标页面加载')
@@ -207,6 +212,40 @@ const GoalsPage: FC = () => {
     return '种子埋土，等待发芽'
   }
 
+  // 获取当前选中的周期选项
+  const getSelectedPeriodOption = () => {
+    const days = parseInt(targetDays)
+    if (days === 7) return '7天'
+    if (days === 14) return '14天'
+    if (days === 21) return '21天'
+    return '自定义'
+  }
+
+  // 处理周期选择
+  const handlePeriodSelect = (option: string) => {
+    if (option === '7天') {
+      setTargetDays('7')
+    } else if (option === '14天') {
+      setTargetDays('14')
+    } else if (option === '21天') {
+      setTargetDays('21')
+    } else if (option === '自定义') {
+      // 打开自定义天数弹窗
+      setCustomDaysDialogOpen(true)
+    }
+  }
+
+  // 确认自定义天数
+  const handleCustomDaysConfirm = () => {
+    const days = parseInt(customDays)
+    if (days < 3 || days > 100) {
+      Taro.showToast({ title: '请输入3-100之间的天数', icon: 'none' })
+      return
+    }
+    setTargetDays(customDays)
+    setCustomDaysDialogOpen(false)
+  }
+
   if (loading) {
     return (
       <View className="min-h-screen bg-slate-50 p-4">
@@ -296,22 +335,72 @@ const GoalsPage: FC = () => {
                 </ScrollView>
               </View>
               
-              {/* 目标天数 */}
+              {/* 目标周期 */}
               <View>
-                <Text className="text-sm text-slate-600 mb-1">坚持多少天？</Text>
-                <View className="bg-slate-50 rounded-xl px-4 py-3">
-                  <Input
-                    className="w-full bg-transparent"
-                    placeholder="如：21、45、100"
-                    type="number"
-                    value={targetDays}
-                    onInput={(e) => setTargetDays(e.detail.value)}
-                  />
+                <Text className="text-sm text-slate-600 mb-2">坚持多少天？</Text>
+                <View className="flex flex-row gap-2">
+                  {periodOptions.map((option) => (
+                    <View
+                      key={option}
+                      className={`flex-1 flex items-center justify-center py-2 rounded-xl ${
+                        getSelectedPeriodOption() === option
+                          ? 'bg-emerald-500'
+                          : 'bg-slate-100'
+                      }`}
+                      onClick={() => handlePeriodSelect(option)}
+                    >
+                      <Text
+                        className={`font-medium ${
+                          getSelectedPeriodOption() === option
+                            ? 'text-white'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        {option === '自定义' && getSelectedPeriodOption() === '自定义'
+                          ? `${targetDays}天`
+                          : option}
+                      </Text>
+                    </View>
+                  ))}
                 </View>
-                <Text className="text-xs text-slate-400 mt-1">
+                <Text className="text-xs text-slate-400 mt-2">
                   建议：21天养成习惯，45天巩固，100天终身受益
                 </Text>
               </View>
+              
+              {/* 自定义天数弹窗 */}
+              <Dialog open={customDaysDialogOpen} onOpenChange={setCustomDaysDialogOpen}>
+                <DialogContent className="max-w-xs">
+                  <DialogHeader>
+                    <DialogTitle>自定义天数</DialogTitle>
+                  </DialogHeader>
+                  <View className="mt-4">
+                    <Text className="text-sm text-slate-600 mb-2">请输入目标天数（3-100天）</Text>
+                    <View className="bg-slate-50 rounded-xl px-4 py-3">
+                      <Input
+                        className="w-full bg-transparent text-center"
+                        type="number"
+                        value={customDays}
+                        onInput={(e) => setCustomDays(e.detail.value)}
+                      />
+                    </View>
+                    <View className="flex gap-2 mt-4">
+                      <Button
+                        className="flex-1 bg-slate-100 text-slate-600"
+                        onClick={() => setCustomDaysDialogOpen(false)}
+                      >
+                        <Text>取消</Text>
+                      </Button>
+                      <Button
+                        className="flex-1 bg-emerald-500 text-white"
+                        onClick={handleCustomDaysConfirm}
+                      >
+                        <Text>确认</Text>
+                      </Button>
+                    </View>
+                  </View>
+                </DialogContent>
+              </Dialog>
               
               {/* 描述 */}
               <View>
