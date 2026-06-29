@@ -196,16 +196,56 @@ const CalendarPage: FC = () => {
       </View>
 
       {/* 果园场景 - 主视觉（占屏幕高度45%） */}
-      <View 
+      <View
         className="w-full mb-4 overflow-hidden rounded-2xl"
-        style={{ 
+        style={{
           height: '45vh',
           position: 'relative',
           background: 'linear-gradient(180deg, #E8F5E9 0%, #FFF8E1 100%)'
         }}
       >
+        {/* 小木牌 - 左上角 */}
+        <View
+          style={{
+            position: 'absolute',
+            top: '8px',
+            left: '12px',
+            zIndex: 10
+          }}
+        >
+          {/* 木牌牌面 */}
+          <View
+            style={{
+              backgroundColor: '#D4A574',
+              borderRadius: '4px',
+              padding: '6px 10px',
+              borderWidth: '1px',
+              borderColor: '#8B6914',
+              transform: 'rotate(-5deg)',
+              boxShadow: '1px 1px 2px rgba(0,0,0,0.2)'
+            }}
+          >
+            <Text style={{ fontSize: '12px', color: '#5D4037', fontWeight: '500' }}>
+              🌱 小园丁的果园
+            </Text>
+          </View>
+          {/* 木牌支架 */}
+          <View
+            style={{
+              position: 'absolute',
+              bottom: '-12px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              width: '3px',
+              height: '12px',
+              backgroundColor: '#6D4C41',
+              borderRadius: '1px'
+            }}
+          />
+        </View>
+
         {/* 天空区域 - 占2/3 */}
-        <View 
+        <View
           className="w-full flex flex-col items-center justify-center"
           style={{ height: '66.67%' }}
         >
@@ -213,17 +253,71 @@ const CalendarPage: FC = () => {
           <Text className="text-3xl mb-2">☀️</Text>
           {/* 提示文字 */}
           <Text className="text-lg text-emerald-700 font-medium">
-            你的果园正在生长中 🌱
+            你的果园正在生长中
           </Text>
           <Text className="text-sm text-emerald-600 mt-1">
             每日浇水，收获满满果实
           </Text>
         </View>
-        
+
+        {/* 洒水壶 - 右下角天空区域 */}
+        <View
+          style={{
+            position: 'absolute',
+            bottom: '34%',
+            right: '16px',
+            zIndex: 5
+          }}
+        >
+          {/* 洒水壶主体 */}
+          <View
+            style={{
+              width: '28px',
+              height: '20px',
+              backgroundColor: '#4CAF50',
+              borderRadius: '4px 4px 8px 8px',
+              position: 'relative'
+            }}
+          >
+            {/* 喷嘴 */}
+            <View
+              style={{
+                position: 'absolute',
+                top: '2px',
+                left: '-8px',
+                width: '10px',
+                height: '4px',
+                backgroundColor: '#388E3C',
+                borderRadius: '2px 0 0 2px',
+                transform: 'rotate(-15deg)'
+              }}
+            />
+            {/* 把手 */}
+            <View
+              style={{
+                position: 'absolute',
+                top: '-6px',
+                right: '4px',
+                width: '12px',
+                height: '8px',
+                borderWidth: '2px',
+                borderColor: '#388E3C',
+                borderRadius: '50%',
+                borderTopColor: 'transparent',
+                borderLeftColor: 'transparent'
+              }}
+            />
+          </View>
+          {/* 水滴 */}
+          <View style={{ position: 'absolute', top: '12px', left: '-6px' }}>
+            <Text style={{ fontSize: '8px' }}>💧</Text>
+          </View>
+        </View>
+
         {/* 土地区域 - 占1/3，波浪形顶部边缘 */}
-        <View 
+        <View
           className="w-full absolute bottom-0 left-0 right-0"
-          style={{ 
+          style={{
             height: '33.33%',
             backgroundColor: '#8D6E63',
             borderTopLeftRadius: '50% 30px',
@@ -232,7 +326,7 @@ const CalendarPage: FC = () => {
           }}
         >
           {/* 田垄线 - 弧形 */}
-          <View 
+          <View
             style={{
               position: 'absolute',
               top: '20%',
@@ -243,7 +337,7 @@ const CalendarPage: FC = () => {
               borderRadius: '50%'
             }}
           />
-          <View 
+          <View
             style={{
               position: 'absolute',
               top: '45%',
@@ -254,9 +348,62 @@ const CalendarPage: FC = () => {
               borderRadius: '50%'
             }}
           />
-          
+
+          {/* 小脚印 - 生活气息 */}
+          <View
+            style={{
+              position: 'absolute',
+              top: '55%',
+              left: '25%',
+              transform: 'rotate(15deg)'
+            }}
+          >
+            <View
+              style={{
+                width: '8px',
+                height: '5px',
+                backgroundColor: '#5D4037',
+                borderRadius: '40% 40% 50% 50%'
+              }}
+            />
+          </View>
+          <View
+            style={{
+              position: 'absolute',
+              top: '50%',
+              left: '35%',
+              transform: 'rotate(-10deg)'
+            }}
+          >
+            <View
+              style={{
+                width: '7px',
+                height: '4px',
+                backgroundColor: '#5D4037',
+                borderRadius: '40% 40% 50% 50%'
+              }}
+            />
+          </View>
+          <View
+            style={{
+              position: 'absolute',
+              top: '60%',
+              right: '30%',
+              transform: 'rotate(25deg)'
+            }}
+          >
+            <View
+              style={{
+                width: '6px',
+                height: '4px',
+                backgroundColor: '#5D4037',
+                borderRadius: '40% 40% 50% 50%'
+              }}
+            />
+          </View>
+
           {/* 土地纹理 - 小圆点装饰 */}
-          <View className="flex flex-row justify-around" style={{ marginTop: '30%' }}>
+          <View className="flex flex-row justify-around" style={{ marginTop: '70%' }}>
             <View style={{ width: '4px', height: '4px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
             <View style={{ width: '3px', height: '3px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
             <View style={{ width: '4px', height: '4px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
