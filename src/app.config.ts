@@ -26,9 +26,9 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/goals/index',
-        text: '目标',
-        iconPath: './assets/tabbar/target.png',
-        selectedIconPath: './assets/tabbar/target-active.png'
+        text: '播种',
+        iconPath: './assets/tabbar/sprout.png',
+        selectedIconPath: './assets/tabbar/sprout-active.png'
       },
       {
         pagePath: 'pages/ai/index',

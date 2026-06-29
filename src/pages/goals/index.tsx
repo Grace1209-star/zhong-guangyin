@@ -220,9 +220,14 @@ const GoalsPage: FC = () => {
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
       {/* 标题 */}
       <View className="flex items-center justify-between mb-6">
-        <Text className="block text-2xl font-semibold text-slate-800">
-          目标果园 🌳
-        </Text>
+        <View>
+          <Text className="block text-2xl font-semibold text-slate-800">
+            播种新目标 🌱
+          </Text>
+          <Text className="block text-sm text-slate-500 mt-1">
+            种下一颗种子，等它长大
+          </Text>
+        </View>
         
         {/* 创建按钮 */}
         <Dialog open={dialogOpen} onOpenChange={(open) => {
