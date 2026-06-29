@@ -109,7 +109,7 @@ const GoalsPage: FC = () => {
 
   const handleSubmit = async () => {
     if (!name.trim()) {
-      Taro.showToast({ title: '请输入目标名称', icon: 'none' })
+      Taro.showToast({ title: '给种子取个名字吧', icon: 'none' })
       return
     }
     if (!targetDays || parseInt(targetDays) < 1) {
@@ -155,10 +155,17 @@ const GoalsPage: FC = () => {
           }
         })
         if (res.data?.code === 200) {
-          Taro.showToast({ title: '播种成功！', icon: 'success' })
           setDialogOpen(false)
           resetForm()
-          loadGoals()
+          // 显示成功反馈，1.5秒后跳转到首页
+          Taro.showToast({
+            title: '种子已播下，明天开始浇水吧 🌱',
+            icon: 'none',
+            duration: 1500
+          })
+          setTimeout(() => {
+            Taro.switchTab({ url: '/pages/calendar/index' })
+          }, 1500)
         }
       }
     } catch (error) {
@@ -481,7 +488,7 @@ const GoalsPage: FC = () => {
                 onClick={handleSubmit}
               >
                 <Text className="font-medium">
-                  {submitting ? '处理中...' : editingGoal ? '保存修改' : '开始播种'}
+                  {submitting ? '处理中...' : editingGoal ? '保存修改' : '🌱 播下种子'}
                 </Text>
               </Button>
             </View>
