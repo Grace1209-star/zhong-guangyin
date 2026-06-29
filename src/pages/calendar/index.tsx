@@ -195,32 +195,76 @@ const CalendarPage: FC = () => {
         </View>
       </View>
 
-      {/* 果园场景占位区域 - 主视觉 */}
-      <Card className="mb-4 overflow-hidden">
-        <CardContent className="p-0">
+      {/* 果园场景 - 主视觉（占屏幕高度45%） */}
+      <View 
+        className="w-full mb-4 overflow-hidden rounded-2xl"
+        style={{ 
+          height: '45vh',
+          position: 'relative',
+          background: 'linear-gradient(180deg, #E8F5E9 0%, #FFF8E1 100%)'
+        }}
+      >
+        {/* 天空区域 - 占2/3 */}
+        <View 
+          className="w-full flex flex-col items-center justify-center"
+          style={{ height: '66.67%' }}
+        >
+          {/* 阳光 */}
+          <Text className="text-3xl mb-2">☀️</Text>
+          {/* 提示文字 */}
+          <Text className="text-lg text-emerald-700 font-medium">
+            你的果园正在生长中 🌱
+          </Text>
+          <Text className="text-sm text-emerald-600 mt-1">
+            每日浇水，收获满满果实
+          </Text>
+        </View>
+        
+        {/* 土地区域 - 占1/3，波浪形顶部边缘 */}
+        <View 
+          className="w-full absolute bottom-0 left-0 right-0"
+          style={{ 
+            height: '33.33%',
+            backgroundColor: '#8D6E63',
+            borderTopLeftRadius: '50% 30px',
+            borderTopRightRadius: '50% 30px',
+            position: 'relative'
+          }}
+        >
+          {/* 田垄线 - 弧形 */}
           <View 
-            className="w-full h-48 flex flex-col items-center justify-center"
             style={{
-              background: 'linear-gradient(180deg, #e0f7fa 0%, #b2ebf2 50%, #80cbc4 100%)'
+              position: 'absolute',
+              top: '20%',
+              left: '10%',
+              right: '10%',
+              height: '2px',
+              backgroundColor: '#6D4C41',
+              borderRadius: '50%'
             }}
-          >
-            {/* 装饰元素 */}
-            <View className="flex items-center gap-4 mb-3">
-              <Text className="text-4xl">🌳</Text>
-              <Text className="text-4xl">🌿</Text>
-              <Text className="text-4xl">🌻</Text>
-              <Text className="text-4xl">🌳</Text>
-            </View>
-            {/* 提示文字 */}
-            <Text className="text-lg text-emerald-700 font-medium">
-              你的果园正在生长中 🌱
-            </Text>
-            <Text className="text-sm text-emerald-600 mt-2">
-              每日浇水，收获满满果实
-            </Text>
+          />
+          <View 
+            style={{
+              position: 'absolute',
+              top: '45%',
+              left: '5%',
+              right: '5%',
+              height: '2px',
+              backgroundColor: '#6D4C41',
+              borderRadius: '50%'
+            }}
+          />
+          
+          {/* 土地纹理 - 小圆点装饰 */}
+          <View className="flex flex-row justify-around" style={{ marginTop: '30%' }}>
+            <View style={{ width: '4px', height: '4px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
+            <View style={{ width: '3px', height: '3px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
+            <View style={{ width: '4px', height: '4px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
+            <View style={{ width: '3px', height: '3px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
+            <View style={{ width: '4px', height: '4px', backgroundColor: '#6D4C41', borderRadius: '50%' }} />
           </View>
-        </CardContent>
-      </Card>
+        </View>
+      </View>
 
       {/* 今日浇水 */}
       <Card className="mb-4">
