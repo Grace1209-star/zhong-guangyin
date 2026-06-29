@@ -1,9 +1,9 @@
 export default typeof definePageConfig === 'function'
   ? definePageConfig({
-      navigationBarTitleText: '日历打卡',
+      navigationBarTitleText: '我的果园',
       enablePullDownRefresh: true
     })
   : {
-      navigationBarTitleText: '日历打卡',
+      navigationBarTitleText: '我的果园',
       enablePullDownRefresh: true
     }

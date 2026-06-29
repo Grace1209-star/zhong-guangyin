@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Calendar } from '@/components/ui/calendar'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Check, Flame, Leaf } from 'lucide-react-taro'
+import { Check } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import GreetingHeader from '@/components/greeting-header'
 import type { FC } from 'react'
@@ -144,38 +144,32 @@ const CalendarPage: FC = () => {
       {/* 每日问候语和天气 */}
       <GreetingHeader />
 
-      {/* 标题区 */}
-      <Text className="block text-2xl font-semibold text-slate-800 mb-2">
-        每日浇水 🌧️
-      </Text>
+      {/* 顶部状态栏 */}
+      <View className="flex items-center justify-between mb-4">
+        {/* 用户昵称 */}
+        <View className="flex items-center gap-2">
+          <Text className="text-xl">👋</Text>
+          <Text className="text-lg font-semibold text-slate-800">小园丁</Text>
+        </View>
+      </View>
 
-      {/* 火苗（连续打卡）& 花盆（累计打卡）分开展示 */}
+      {/* 阳光（连续打卡）& 累计（总打卡天数）分开展示 */}
       <View className="flex items-center gap-4 mb-6">
-        {/* 火苗 - 连续打卡天数 */}
-        <View className="flex items-center gap-1 px-3 py-2 bg-orange-50 rounded-lg">
-          <Flame size={20} color={maxStreak > 0 ? '#f59e0b' : '#94a3b8'} />
+        {/* 阳光 - 连续打卡天数 */}
+        <View className="flex items-center gap-1 px-4 py-3 bg-orange-50 rounded-xl">
+          <Text className="text-xl">☀️</Text>
           <Text className="text-sm text-slate-600">
-            连续 <Text className="font-bold text-orange-500">{maxStreak}</Text> 天
+            阳光 <Text className="font-bold text-orange-500">{maxStreak}</Text> 天
           </Text>
         </View>
         
-        {/* 花盆 - 累计打卡天数 */}
-        <View className="flex items-center gap-1 px-3 py-2 bg-emerald-50 rounded-lg">
-          <Leaf size={20} color="#10b981" />
+        {/* 累计 - 总打卡天数 */}
+        <View className="flex items-center gap-1 px-4 py-3 bg-emerald-50 rounded-xl">
+          <Text className="text-xl">🌱</Text>
           <Text className="text-sm text-slate-600">
             累计 <Text className="font-bold text-emerald-500">{totalCompleted}</Text> 天
           </Text>
         </View>
-      </View>
-
-      {/* 说明提示 */}
-      <View className="mb-4 px-4 py-2 bg-slate-100 rounded-lg">
-        <Text className="text-xs text-slate-500">
-          🔥 火苗 = 连续不间断打卡天数（断签火苗熄灭）
-        </Text>
-        <Text className="text-xs text-slate-500 mt-1">
-          🌿 花盆 = 累计有效打卡总天数（植物生长依据，断签不影响）
-        </Text>
       </View>
 
       {/* 浇水动画遮罩 */}
