@@ -1,6 +1,6 @@
 import { View, Text } from '@tarojs/components'
 import Taro, { useLoad, useDidShow } from '@tarojs/taro'
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { Network } from '@/network'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
@@ -33,12 +33,21 @@ interface Goal {
   createdAt: string
 }
 
+// 随机示例文案
+const PLACEHOLDER_EXAMPLES = [
+  '比如：每天喝8杯水',
+  '比如：睡前不看手机',
+  '比如：每天对镜子笑一下',
+  '比如：每天读书30分钟'
+]
+
 const GoalsPage: FC = () => {
   const [goals, setGoals] = useState<Goal[]>([])
   const [seeds, setSeeds] = useState<Seed[]>([])
   const [loading, setLoading] = useState(true)
   const [dialogOpen, setDialogOpen] = useState(false)
   const [editingGoal, setEditingGoal] = useState<Goal | null>(null)
+  const [randomPlaceholder, setRandomPlaceholder] = useState('')
   
   // 表单数据
   const [name, setName] = useState('')
@@ -53,10 +62,16 @@ const GoalsPage: FC = () => {
   useLoad(() => {
     console.log('目标页面加载')
     loadSeeds()
+    // 随机选择示例文案
+    const randomIndex = Math.floor(Math.random() * PLACEHOLDER_EXAMPLES.length)
+    setRandomPlaceholder(PLACEHOLDER_EXAMPLES[randomIndex])
   })
 
   useDidShow(() => {
     loadGoals()
+    // 每次页面显示时重新随机
+    const randomIndex = Math.floor(Math.random() * PLACEHOLDER_EXAMPLES.length)
+    setRandomPlaceholder(PLACEHOLDER_EXAMPLES[randomIndex])
   })
 
   const loadSeeds = async () => {
@@ -258,11 +273,15 @@ const GoalsPage: FC = () => {
                 <View className="bg-slate-50 rounded-xl px-4 py-3">
                   <Input
                     className="w-full bg-transparent"
-                    placeholder="如：每天阅读30分钟"
+                    placeholder={randomPlaceholder}
                     value={name}
-                    onInput={(e) => setName(e.detail.value)}
+                    maxlength={20}
+                    onInput={(e) => setName(e.detail.value.slice(0, 20))}
                   />
                 </View>
+                <Text className={`text-xs mt-1 ${name.length >= 20 ? 'text-orange-500' : 'text-slate-400'}`}>
+                  {name.length}/20 字
+                </Text>
               </View>
               
               {/* 目标天数 */}
