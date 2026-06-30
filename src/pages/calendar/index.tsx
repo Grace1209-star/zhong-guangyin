@@ -253,6 +253,22 @@ const CalendarPage: FC = () => {
     return '果实熟了！快来收获吧 🎉'
   }
 
+  // 根据生长阶段获取树干高度（px）
+  const getTrunkHeight = (progress: number): number => {
+    if (progress === 0) return 0 // 种子：无树干
+    if (progress <= 20) return 5 // 发芽：5px
+    if (progress <= 40) return 10 // 小树苗：10px
+    return 20 // 大树/开花/结果/成熟：20px
+  }
+
+  // 根据生长阶段获取树冠大小（emoji fontSize）
+  const getCanopySize = (progress: number): number => {
+    if (progress === 0) return 20 // 种子：小（土堆状）
+    if (progress <= 20) return 24 // 发芽：稍小
+    if (progress <= 40) return 28 // 小树苗：中等
+    return 36 // 大树/开花/结果/成熟：大
+  }
+
   // 点击植物，显示进度卡片
   const handlePlantClick = (goal: Goal) => {
     setSelectedGoal(goal)
@@ -539,30 +555,38 @@ const CalendarPage: FC = () => {
                 {/* 第一行植物 */}
                 <View 
                   className="flex flex-row justify-around w-full mb-3"
+                  style={{ gap: '20px' }}
                 >
                   {displayGoals.slice(0, 3).map((goal) => {
                     const progress = goal.targetDays > 0 
                       ? (goal.completedDays / goal.targetDays) * 100 
                       : 0
                     const isAnimating = animatingGoalId === goal.id
+                    const trunkHeight = getTrunkHeight(progress)
+                    const canopySize = getCanopySize(progress)
                     
                     return (
                       <View 
                         key={goal.id}
-                        className="flex flex-col items-center bg-white rounded-lg p-2"
-                        style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer', position: 'relative' }}
+                        className="flex flex-col items-center"
+                        style={{ 
+                          width: '60px',
+                          minWidth: '60px',
+                          cursor: 'pointer', 
+                          position: 'relative',
+                          paddingTop: '10px'
+                        }}
                         onClick={() => handlePlantClick(goal)}
                       >
-                        {/* 植物 emoji - 动画效果 */}
                         {/* 成熟果树特殊视觉效果 */}
                         {progress >= 100 && (
                           <View
                             style={{
                               position: 'absolute',
-                              top: '-10px',
-                              left: '-10px',
-                              right: '-10px',
-                              bottom: '-10px',
+                              top: '-5px',
+                              left: '-5px',
+                              right: '-5px',
+                              bottom: '-5px',
                               borderRadius: '50%',
                               background: 'radial-gradient(circle, rgba(255,215,0,0.3) 0%, rgba(255,165,0,0.15) 50%, transparent 70%)',
                               animation: 'glow-pulse 2s ease-in-out infinite',
@@ -577,7 +601,7 @@ const CalendarPage: FC = () => {
                               style={{
                                 position: 'absolute',
                                 top: '-15px',
-                                left: '20%',
+                                left: '10px',
                                 fontSize: '10px',
                                 animation: 'petal-fall 3s ease-in-out infinite',
                                 opacity: 0.7
@@ -589,7 +613,7 @@ const CalendarPage: FC = () => {
                               style={{
                                 position: 'absolute',
                                 top: '-10px',
-                                right: '15%',
+                                right: '5px',
                                 fontSize: '8px',
                                 animation: 'petal-fall 3s ease-in-out 1.5s infinite',
                                 opacity: 0.6
@@ -599,10 +623,11 @@ const CalendarPage: FC = () => {
                             </Text>
                           </>
                         )}
-                        {/* 果树 emoji */}
+                        {/* 树冠 emoji */}
                         <Text 
-                          className="text-3xl mb-1"
                           style={{
+                            fontSize: `${canopySize}px`,
+                            lineHeight: 1,
                             transform: isAnimating ? 'scale(1.3)' : 'scale(1)',
                             transition: 'transform 0.3s ease-out',
                             animation: progress >= 100 
@@ -612,13 +637,37 @@ const CalendarPage: FC = () => {
                         >
                           {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
                         </Text>
+                        {/* 树干 - 棕色细长矩形 */}
+                        {trunkHeight > 0 && (
+                          <View
+                            style={{
+                              width: '6px',
+                              height: `${trunkHeight}px`,
+                              backgroundColor: '#6D4C41',
+                              borderRadius: '2px',
+                              marginTop: '-2px'
+                            }}
+                          />
+                        )}
+                        {/* 种子阶段显示土堆 */}
+                        {progress === 0 && (
+                          <View
+                            style={{
+                              width: '16px',
+                              height: '6px',
+                              backgroundColor: '#8D6E63',
+                              borderRadius: '50% 50% 0 0',
+                              marginTop: '2px'
+                            }}
+                          />
+                        )}
                         {/* 闪光粒子 */}
                         {isAnimating && particles.map((p) => (
                           <Text
                             key={p.id}
                             style={{
                               position: 'absolute',
-                              top: '10px',
+                              top: '5px',
                               left: '50%',
                               transform: `translate(${p.x}px, ${p.y}px)`,
                               opacity: 0,
@@ -632,18 +681,18 @@ const CalendarPage: FC = () => {
                         {/* 目标名称 */}
                         <Text 
                           className="text-xs text-slate-600 font-medium"
-                          style={{ textAlign: 'center' }}
+                          style={{ textAlign: 'center', marginTop: '4px' }}
                         >
                           {truncateName(goal.name)}
                         </Text>
                         {/* 进度条 */}
                         <View 
                           style={{
-                            width: '80%',
+                            width: '50px',
                             height: '3px',
                             backgroundColor: '#E8E8E8',
                             borderRadius: '2px',
-                            marginTop: '4px',
+                            marginTop: '2px',
                             overflow: 'hidden'
                           }}
                         >
@@ -666,18 +715,27 @@ const CalendarPage: FC = () => {
                 {displayGoals.length > 3 && (
                   <View 
                     className="flex flex-row justify-around w-full"
+                    style={{ gap: '20px' }}
                   >
                     {displayGoals.slice(3, 6).map((goal) => {
                       const progress = goal.targetDays > 0 
                         ? (goal.completedDays / goal.targetDays) * 100 
                         : 0
                       const isAnimating = animatingGoalId === goal.id
+                      const trunkHeight = getTrunkHeight(progress)
+                      const canopySize = getCanopySize(progress)
                       
                       return (
                         <View 
                           key={goal.id}
-                          className="flex flex-col items-center bg-white rounded-lg p-2"
-                          style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer', position: 'relative' }}
+                          className="flex flex-col items-center"
+                          style={{ 
+                            width: '60px',
+                            minWidth: '60px',
+                            cursor: 'pointer', 
+                            position: 'relative',
+                            paddingTop: '10px'
+                          }}
                           onClick={() => handlePlantClick(goal)}
                         >
                           {/* 成熟果树特殊视觉效果 */}
@@ -685,10 +743,10 @@ const CalendarPage: FC = () => {
                             <View
                               style={{
                                 position: 'absolute',
-                                top: '-10px',
-                                left: '-10px',
-                                right: '-10px',
-                                bottom: '-10px',
+                                top: '-5px',
+                                left: '-5px',
+                                right: '-5px',
+                                bottom: '-5px',
                                 borderRadius: '50%',
                                 background: 'radial-gradient(circle, rgba(255,215,0,0.3) 0%, rgba(255,165,0,0.15) 50%, transparent 70%)',
                                 animation: 'glow-pulse 2s ease-in-out infinite',
@@ -703,7 +761,7 @@ const CalendarPage: FC = () => {
                                 style={{
                                   position: 'absolute',
                                   top: '-15px',
-                                  left: '20%',
+                                  left: '10px',
                                   fontSize: '10px',
                                   animation: 'petal-fall 3s ease-in-out infinite',
                                   opacity: 0.7
@@ -715,7 +773,7 @@ const CalendarPage: FC = () => {
                                 style={{
                                   position: 'absolute',
                                   top: '-10px',
-                                  right: '15%',
+                                  right: '5px',
                                   fontSize: '8px',
                                   animation: 'petal-fall 3s ease-in-out 1.5s infinite',
                                   opacity: 0.6
@@ -725,10 +783,11 @@ const CalendarPage: FC = () => {
                               </Text>
                             </>
                           )}
-                          {/* 果树 emoji */}
+                          {/* 树冠 emoji */}
                           <Text 
-                            className="text-3xl mb-1"
                             style={{
+                              fontSize: `${canopySize}px`,
+                              lineHeight: 1,
                               transform: isAnimating ? 'scale(1.3)' : 'scale(1)',
                               transition: 'transform 0.3s ease-out',
                               animation: progress >= 100 
@@ -738,19 +797,43 @@ const CalendarPage: FC = () => {
                           >
                             {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
                           </Text>
+                          {/* 树干 - 棕色细长矩形 */}
+                          {trunkHeight > 0 && (
+                            <View
+                              style={{
+                                width: '6px',
+                                height: `${trunkHeight}px`,
+                                backgroundColor: '#6D4C41',
+                                borderRadius: '2px',
+                                marginTop: '-2px'
+                              }}
+                            />
+                          )}
+                          {/* 种子阶段显示土堆 */}
+                          {progress === 0 && (
+                            <View
+                              style={{
+                                width: '16px',
+                                height: '6px',
+                                backgroundColor: '#8D6E63',
+                                borderRadius: '50% 50% 0 0',
+                                marginTop: '2px'
+                              }}
+                            />
+                          )}
                           {/* 闪光粒子 */}
                           {isAnimating && particles.map((p) => (
                             <Text
                               key={p.id}
                               style={{
                                 position: 'absolute',
-                                top: '10px',
+                                top: '5px',
                                 left: '50%',
                                 transform: `translate(${p.x}px, ${p.y}px)`,
                                 opacity: 0,
                                 animation: `particle-float 0.6s ease-out ${p.delay}ms forwards`,
                                 fontSize: '12px'
-                              }}
+                            }}
                             >
                               ✨
                             </Text>
@@ -758,18 +841,18 @@ const CalendarPage: FC = () => {
                           {/* 目标名称 */}
                           <Text 
                             className="text-xs text-slate-600 font-medium"
-                            style={{ textAlign: 'center' }}
+                            style={{ textAlign: 'center', marginTop: '4px' }}
                           >
                             {truncateName(goal.name)}
                           </Text>
                           {/* 进度条 */}
                           <View 
                             style={{
-                              width: '80%',
+                              width: '50px',
                               height: '3px',
                               backgroundColor: '#E8E8E8',
                               borderRadius: '2px',
-                              marginTop: '4px',
+                              marginTop: '2px',
                               overflow: 'hidden'
                             }}
                           >
@@ -790,7 +873,7 @@ const CalendarPage: FC = () => {
                     {extraCount > 0 && (
                       <View 
                         className="flex flex-col items-center justify-center"
-                        style={{ width: '30%' }}
+                        style={{ width: '60px', minWidth: '60px' }}
                       >
                         <View 
                           style={{
