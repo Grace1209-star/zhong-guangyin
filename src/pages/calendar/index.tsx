@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
+import { toast } from '@/components/ui/toast'
 import { Check } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import GreetingHeader from '@/components/greeting-header'
@@ -89,6 +90,26 @@ const CalendarPage: FC = () => {
     }
   }
 
+  // 打卡成功随机治愈语库（10条）
+  const checkInMessages = [
+    "今天的阳光已收到 ☀️",
+    "又长大了一点点 🌱",
+    "坚持的你真好看 ✨",
+    "今天的你也辛苦了 🌻",
+    "小树在偷偷长高呢 🌿",
+    "每一份坚持都算数 💪",
+    "你在发光，你知道吗 🌟",
+    "今天的你很棒，明天继续 🌸",
+    "小果园又多了一滴水 💧",
+    "离果实又近了一步 🍎"
+  ]
+
+  // 获取随机治愈语
+  const getRandomMessage = () => {
+    const index = Math.floor(Math.random() * checkInMessages.length)
+    return checkInMessages[index]
+  }
+
   // 静默自动收获（防止果园拥挤）
   const autoHarvestMatureTrees = async () => {
     // 找出所有成熟的果树（progress >= 100%）
@@ -161,6 +182,9 @@ const CalendarPage: FC = () => {
       console.log('打卡结果:', res.data)
       
       if (res.data?.code === 200) {
+        // 显示随机治愈语（1.5秒）
+        toast(getRandomMessage(), { duration: 1500 })
+        
         // 触发生长动画
         triggerGrowthAnimation(goal.id)
         
