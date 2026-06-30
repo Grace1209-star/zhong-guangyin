@@ -40,8 +40,8 @@ export default defineAppConfig({
       {
         pagePath: 'pages/fruits/index',
         text: '果篮',
-        iconPath: './assets/tabbar/basket.png',
-        selectedIconPath: './assets/tabbar/basket-active.png'
+        iconPath: './assets/tabbar/shopping-basket.png',
+        selectedIconPath: './assets/tabbar/shopping-basket-active.png'
       }
     ]
   }
