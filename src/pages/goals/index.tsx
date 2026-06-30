@@ -60,6 +60,9 @@ const EASTER_SEEDS: SeedType[] = [
 // 所有种子列表
 const ALL_SEEDS: SeedType[] = [...BASIC_SEEDS, ...ADVANCED_SEEDS, ...RARE_SEEDS, ...LEGENDARY_SEEDS, ...EASTER_SEEDS]
 
+// 播种时可选择的种子（基础+进阶，共6种）
+const PLANTABLE_SEEDS: SeedType[] = [...BASIC_SEEDS, ...ADVANCED_SEEDS]
+
 // 稀有度颜色映射
 const RARITY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
   basic: { bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
@@ -687,7 +690,7 @@ const GoalsPage: FC = () => {
                     style={{ width: '100%' }}
                   >
                     <View className="flex flex-row gap-3 inline-flex">
-                      {ALL_SEEDS.map((seed) => {
+                      {PLANTABLE_SEEDS.map((seed) => {
                         const unlocked = isSeedUnlocked(seed.type, unlockState)
                         const { progress } = checkUnlockCondition(seed, unlockState)
                         const colors = RARITY_COLORS[seed.rarity]
@@ -695,7 +698,7 @@ const GoalsPage: FC = () => {
                         return (
                           <View
                             key={seed.type}
-                            className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 rounded-xl transition-all ${
+                            className={`flex-shrink-0 flex flex-col items-center justify-center px-3 py-2 rounded-xl transition-all relative ${
                               seedType === seed.type && unlocked
                                 ? 'border-2 border-emerald-500 bg-emerald-50'
                                 : unlocked
@@ -715,6 +718,12 @@ const GoalsPage: FC = () => {
                               }
                             }}
                           >
+                            {/* 彩蛋种子角标 */}
+                            {seed.rarity === 'easter' && unlocked && (
+                              <View className="absolute -top-1 -right-1">
+                                <Text className="text-xs">🌟</Text>
+                              </View>
+                            )}
                             {unlocked ? (
                               <Text className="text-xl">{seed.emoji}</Text>
                             ) : (
