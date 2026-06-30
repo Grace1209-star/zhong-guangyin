@@ -1,28 +1,15 @@
 import { View, Text } from '@tarojs/components'
 import { useEffect, useState } from 'react'
 
-// 果树成长阶段定义（7个阶段）
-const GROWTH_STAGES = {
-  seed: { name: '种子', emoji: '🌰', range: [0, 0] },
-  sprout: { name: '发芽', emoji: '🌱', range: [1, 20] },
-  sapling: { name: '小树苗', emoji: '🌿', range: [21, 40] },
-  tree: { name: '大树', emoji: '🌳', range: [41, 60] },
-  flowering: { name: '开花', emoji: '🌸', range: [61, 80] },
-  fruiting: { name: '结果', emoji: '🍏', range: [81, 99] },
-  mature: { name: '成熟', emoji: '', range: [100, 100] }
-}
-
-// 种子类型对应的果实 emoji
-const FRUIT_EMOJIS: Record<string, string> = {
-  apple: '🍎',
-  banana: '🍌',
-  grape: '🍇',
-  orange: '🍊',
-  strawberry: '🍓',
-  watermelon: '🍉',
-  cherry: '🍒',
-  peach: '🍑'
-}
+// 导入植物生长配置
+import {
+  getPlantEmoji,
+  getGrowthStage,
+  getGrowthStageName,
+  getPlantTypeName,
+  PLANT_GROWTH_CONFIG,
+  GrowthStage
+} from '@/config/plant-growth'
 
 interface PlantGrowthProps {
   seedType: string
@@ -33,30 +20,18 @@ interface PlantGrowthProps {
 }
 
 export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 0, isWatering }: PlantGrowthProps) {
-  const [currentStage, setCurrentStage] = useState('seed')
-  const [fruitEmoji] = useState(FRUIT_EMOJIS[seedType] || '🍎')
+  const [currentStage, setCurrentStage] = useState<GrowthStage>('seed')
   const [waterAnimation, setWaterAnimation] = useState(false)
 
   // 计算进度百分比（累计打卡天数 / 目标天数）
   const progressPercent = Math.min(Math.round((completedDays / targetDays) * 100), 100)
 
+  // 获取植物配置
+  const plantConfig = PLANT_GROWTH_CONFIG[seedType] || PLANT_GROWTH_CONFIG.default
+  const plantName = getPlantTypeName(seedType)
+
   useEffect(() => {
-    // 按百分比划分果树成长阶段（7个阶段）
-    if (progressPercent >= 100) {
-      setCurrentStage('mature')
-    } else if (progressPercent >= 81) {
-      setCurrentStage('fruiting')
-    } else if (progressPercent >= 61) {
-      setCurrentStage('flowering')
-    } else if (progressPercent >= 41) {
-      setCurrentStage('tree')
-    } else if (progressPercent >= 21) {
-      setCurrentStage('sapling')
-    } else if (progressPercent >= 1) {
-      setCurrentStage('sprout')
-    } else {
-      setCurrentStage('seed')
-    }
+    setCurrentStage(getGrowthStage(progressPercent))
   }, [progressPercent])
 
   useEffect(() => {
@@ -66,21 +41,29 @@ export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 
     }
   }, [isWatering])
 
-  // 获取当前阶段的 emoji
+  // 获取当前阶段的 emoji（使用新的配置）
   const getEmoji = () => {
-    if (currentStage === 'mature') {
-      return fruitEmoji
-    }
-    return GROWTH_STAGES[currentStage]?.emoji || '🌰'
+    return getPlantEmoji(seedType, progressPercent)
   }
 
   // 获取当前阶段的名称
   const getStageName = () => {
-    return GROWTH_STAGES[currentStage]?.name || '种子'
+    return getGrowthStageName(currentStage)
   }
 
   // 判断是否在土里（种子阶段）
   const isInSoil = progressPercent === 0
+
+  // 获取生长里程碑的emoji列表（根据植物类型）
+  const getMilestoneEmojis = () => {
+    return [
+      plantConfig.seed,      // 0%
+      plantConfig.sprout,    // 25%
+      plantConfig.sapling,   // 50%
+      plantConfig.flowering, // 75%
+      plantConfig.mature     // 100%
+    ]
+  }
 
   return (
     <View className="flex flex-col items-center">
@@ -91,6 +74,11 @@ export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 
           <Text className="text-sm text-orange-600 font-bold">{streakDays}天阳光</Text>
         </View>
       )}
+      
+      {/* 植物类型标签 */}
+      <View className="mb-1 px-2 py-1 rounded-full bg-emerald-50 border border-emerald-200">
+        <Text className="text-xs text-emerald-700 font-medium">{plantName}</Text>
+      </View>
       
       {/* 土壤和植物 */}
       <View className="relative w-full">
@@ -115,7 +103,7 @@ export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 
                 currentStage === 'mature' ? 'scale-120 animate-pulse' : 'scale-50'
               }`}
             >
-              {isInSoil ? '🌰' : getEmoji()}
+              {isInSoil ? plantConfig.seed : getEmoji()}
             </Text>
           </View>
           
@@ -197,9 +185,9 @@ export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 
         </Text>
       </View>
       
-      {/* 成长里程碑（5个阶段） */}
+      {/* 成长里程碑（5个阶段，根据植物类型显示） */}
       <View className="mt-4 flex gap-2">
-        {['🌰', '🌱', '🌿', '🌸', FRUIT_EMOJIS[seedType] || '🍎'].map((emoji, idx) => {
+        {getMilestoneEmojis().map((emoji, idx) => {
           const stageThreshold = idx * 25
           const isActive = progressPercent >= stageThreshold
           return (
@@ -210,46 +198,6 @@ export function PlantGrowth({ seedType, completedDays, targetDays, streakDays = 
           )
         })}
       </View>
-    </View>
-  )
-}
-
-// 种子选择组件
-interface SeedSelectorProps {
-  onSelect: (seedType: string) => void
-  selected?: string
-}
-
-export function SeedSelector({ onSelect, selected }: SeedSelectorProps) {
-  const seeds = [
-    { id: 'apple', name: '苹果', emoji: '🍎', color: '#ef4444' },
-    { id: 'banana', name: '香蕉', emoji: '🍌', color: '#fbbf24' },
-    { id: 'grape', name: '葡萄', emoji: '🍇', color: '#8b5cf6' },
-    { id: 'orange', name: '橙子', emoji: '🍊', color: '#f97316' },
-    { id: 'strawberry', name: '草莓', emoji: '🍓', color: '#ec4899' },
-    { id: 'watermelon', name: '西瓜', emoji: '🍉', color: '#22c55e' },
-    { id: 'cherry', name: '樱桃', emoji: '🍒', color: '#dc2626' },
-    { id: 'peach', name: '桃子', emoji: '🍑', color: '#fb923c' },
-  ]
-
-  return (
-    <View className="grid grid-cols-4 gap-3">
-      {seeds.map((seed) => (
-        <View
-          key={seed.id}
-          className={`flex flex-col items-center p-3 rounded-xl border-2 transition-all ${
-            selected === seed.id 
-              ? 'border-emerald-500 bg-emerald-50 scale-105' 
-              : 'border-gray-200 bg-white'
-          }`}
-          onClick={() => onSelect(seed.id)}
-        >
-          <Text className="text-3xl">{seed.emoji}</Text>
-          <Text className={`mt-1 text-xs ${selected === seed.id ? 'text-emerald-700 font-medium' : 'text-gray-500'}`}>
-            {seed.name}
-          </Text>
-        </View>
-      ))}
     </View>
   )
 }

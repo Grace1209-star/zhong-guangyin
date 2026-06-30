@@ -18,6 +18,12 @@ import {
   drawEasterEggSeed
 } from '@/config/seed-unlock'
 
+// 导入植物生长配置
+import {
+  getPlantEmoji,
+  getPlantTypeName
+} from '@/config/plant-growth'
+
 interface CheckInRecord {
   id: number
   date: string
@@ -214,42 +220,28 @@ const CalendarPage: FC = () => {
 
   // 根据种子类型获取成熟果实 emoji
   const getFruitEmoji = (seedType: string) => {
-    const fruitMap: Record<string, string> = {
-      apple: '🍎',
-      orange: '🍊',
-      lemon: '🍋',
-      grape: '🍇',
-      peach: '🍑',
-      strawberry: '🍓',
-      goldenApple: '🍎',
-      moonlightGrape: '🍇',
-      rainbowStrawberry: '🍓'
-    }
-    return fruitMap[seedType] || '🍎'
+    // 使用新的植物生长配置
+    return getPlantEmoji(seedType, 100)
   }
 
-  // 根据进度计算果树 emoji（7个阶段）
+  // 根据进度计算果树 emoji（使用新的植物生长配置）
   const getTreeEmoji = (completedDays: number, targetDays: number, seedType?: string) => {
     const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
-    if (progress === 0) return '🌰'
-    if (progress <= 20) return '🌱'
-    if (progress <= 40) return '🌿'
-    if (progress <= 60) return '🌳'
-    if (progress <= 80) return '🌸'
-    if (progress < 100) return '🍏'
-    return getFruitEmoji(seedType || 'apple')
+    return getPlantEmoji(seedType || 'apple', progress)
   }
 
-  // 根据进度获取状态文案
-  const getStatusText = (completedDays: number, targetDays: number) => {
+  // 根据进度获取状态文案（使用植物名称）
+  const getStatusText = (completedDays: number, targetDays: number, seedType?: string) => {
     const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
-    if (progress === 0) return '一颗种子正在土里睡觉，等你去唤醒它 🌰'
-    if (progress <= 20) return '小芽破土而出，生命真神奇 🌱'
-    if (progress <= 40) return '正在努力长大，每天长高一点点 🌿'
-    if (progress <= 60) return '已经是一棵大树了，继续守护它 🌳'
-    if (progress <= 80) return '满树繁花，好美啊 🌸'
-    if (progress < 100) return '青涩的果实，再等等就甜了 🍏'
-    return '果实熟了！快来收获吧 🎉'
+    const plantName = getPlantTypeName(seedType || 'apple')
+    
+    if (progress === 0) return `一颗${plantName}种子正在土里睡觉，等你去唤醒它 🌰`
+    if (progress <= 20) return `${plantName}小芽破土而出，生命真神奇 🌱`
+    if (progress <= 40) return `${plantName}正在努力长大，每天长高一点点 🌿`
+    if (progress <= 60) return `${plantName}已经是一棵大树了，继续守护它 🌳`
+    if (progress <= 80) return `${plantName}满树繁花，好美啊！`
+    if (progress < 100) return `${plantName}青涩的果实，再等等就甜了`
+    return `${plantName}果实熟了！快来收获吧 🎉`
   }
 
   // 根据生长阶段获取树干高度
