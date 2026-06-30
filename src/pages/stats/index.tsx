@@ -5,7 +5,14 @@ import { Network } from '@/network'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Progress } from '@/components/ui/progress'
 import { Skeleton } from '@/components/ui/skeleton'
-import { ChartBar, TrendingUp, Sun, Calendar, Award } from 'lucide-react-taro'
+import { ChartBar, TrendingUp, Sun, Calendar, Award, BookOpen } from 'lucide-react-taro'
+import {
+  ALL_SEEDS,
+  EASTER_EGG_SEEDS,
+  getUnlockState,
+  isSeedUnlocked,
+  type EasterEggSeed
+} from '@/config/seed-unlock'
 import type { FC } from 'react'
 
 interface StatsData {
@@ -34,6 +41,7 @@ const StatsPage: FC = () => {
   const [stats, setStats] = useState<StatsData | null>(null)
   const [goalProgress, setGoalProgress] = useState<GoalProgress[]>([])
   const [loading, setLoading] = useState(true)
+  const [unlockState, setUnlockState] = useState(getUnlockState())
 
   useLoad(() => {
     console.log('统计页面加载')
@@ -41,6 +49,7 @@ const StatsPage: FC = () => {
 
   useDidShow(() => {
     loadStats()
+    setUnlockState(getUnlockState()) // 刷新解锁状态
   })
 
   const loadStats = async () => {
@@ -279,6 +288,104 @@ const StatsPage: FC = () => {
           </CardContent>
         </Card>
       )}
+
+      {/* 种子图鉴 */}
+      <Card className="mt-4">
+        <CardHeader className="pb-2">
+          <View className="flex items-center gap-2">
+            <BookOpen size={20} color="#059669" />
+            <CardTitle className="text-lg">种子图鉴</CardTitle>
+          </View>
+        </CardHeader>
+        <CardContent className="p-4">
+          {/* 基础种子 - 始终解锁 */}
+          <View className="mb-4">
+            <Text className="text-sm font-medium text-slate-600 mb-2">基础种子</Text>
+            <View className="flex flex-wrap gap-3">
+              {ALL_SEEDS.filter(s => s.rarity === 'basic').map(seed => (
+                <View key={seed.id} className="flex flex-col items-center p-2 bg-green-50 rounded-lg">
+                  <Text className="text-2xl">{seed.emoji}</Text>
+                  <Text className="text-xs text-slate-600">{seed.name}</Text>
+                  <Text className="text-xs text-green-600">✅ 已解锁</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+
+          {/* 进阶种子 */}
+          <View className="mb-4">
+            <Text className="text-sm font-medium text-slate-600 mb-2">进阶种子</Text>
+            <View className="flex flex-wrap gap-3">
+              {ALL_SEEDS.filter(s => s.rarity === 'advanced').map(seed => {
+                const unlocked = isSeedUnlocked(seed.id, unlockState)
+                return (
+                  <View key={seed.id} className={`flex flex-col items-center p-2 rounded-lg ${unlocked ? 'bg-green-50' : 'bg-slate-100'}`}>
+                    <Text className="text-2xl">{unlocked ? seed.emoji : '🔒'}</Text>
+                    <Text className="text-xs text-slate-600">{seed.name}</Text>
+                    <Text className={`text-xs ${unlocked ? 'text-green-600' : 'text-slate-400'}`}>
+                      {unlocked ? '✅ 已解锁' : seed.unlockDescription}
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
+          </View>
+
+          {/* 稀有种子 */}
+          <View className="mb-4">
+            <Text className="text-sm font-medium text-slate-600 mb-2">稀有种子</Text>
+            <View className="flex flex-wrap gap-3">
+              {ALL_SEEDS.filter(s => s.rarity === 'rare').map(seed => {
+                const unlocked = isSeedUnlocked(seed.id, unlockState)
+                return (
+                  <View key={seed.id} className={`flex flex-col items-center p-2 rounded-lg ${unlocked ? 'bg-purple-50' : 'bg-slate-100'}`}>
+                    <Text className="text-2xl">{unlocked ? seed.emoji : '🔒'}</Text>
+                    <Text className="text-xs text-slate-600">{seed.name}</Text>
+                    <Text className={`text-xs ${unlocked ? 'text-purple-600' : 'text-slate-400'}`}>
+                      {unlocked ? '✅ 已解锁' : seed.unlockDescription}
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
+          </View>
+
+          {/* 彩蛋种子 */}
+          <View>
+            <Text className="text-sm font-medium text-slate-600 mb-2">彩蛋种子 🌟</Text>
+            <View className="flex flex-wrap gap-3">
+              {EASTER_EGG_SEEDS.map((egg: EasterEggSeed) => {
+                const owned = unlockState.easterEggSeeds?.includes(egg.id)
+                return (
+                  <View key={egg.id} className={`flex flex-col items-center p-2 rounded-lg ${owned ? 'bg-yellow-50' : 'bg-slate-100'}`}>
+                    <Text className="text-2xl">{owned ? egg.displayEmoji : '🔒'}</Text>
+                    <Text className="text-xs text-slate-600">{egg.name}</Text>
+                    <Text className={`text-xs ${owned ? 'text-yellow-600' : 'text-slate-400'}`}>
+                      {owned ? '🌟 已获得' : `${egg.probability}%概率`}
+                    </Text>
+                  </View>
+                )
+              })}
+            </View>
+          </View>
+
+          {/* 解锁统计 */}
+          <View className="mt-4 pt-4 border-t border-slate-200">
+            <View className="flex justify-between">
+              <Text className="text-sm text-slate-500">已解锁种子</Text>
+              <Text className="text-sm font-medium text-emerald-600">
+                {unlockState.unlockedSeeds?.length || 3} / {ALL_SEEDS.length}
+              </Text>
+            </View>
+            <View className="flex justify-between mt-2">
+              <Text className="text-sm text-slate-500">彩蛋种子</Text>
+              <Text className="text-sm font-medium text-yellow-600">
+                {unlockState.easterEggSeeds?.length || 0} / {EASTER_EGG_SEEDS.length}
+              </Text>
+            </View>
+          </View>
+        </CardContent>
+      </Card>
     </View>
   )
 }
