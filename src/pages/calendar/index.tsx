@@ -231,10 +231,15 @@ const CalendarPage: FC = () => {
     const todayStr = new Date().toISOString().split('T')[0]
     const checkedToday = checkIns.some(r => r.date === todayStr)
     const totalHarvests = goals.filter(g => g.status === 'completed').length
-    return { totalCompleted, maxStreak, checkedToday, totalHarvests }
+    // 检查是否所有活跃目标今天都已打卡
+    const activeGoals = goals.filter(g => g.status !== 'completed')
+    const allCheckedToday = activeGoals.length > 0 && activeGoals.every(g => 
+      checkIns.some(r => r.date === todayStr && r.goalId === g.id)
+    )
+    return { totalCompleted, maxStreak, checkedToday, totalHarvests, allCheckedToday }
   }
 
-  const { totalCompleted, maxStreak, checkedToday, totalHarvests } = getTotalStats()
+  const { totalCompleted, maxStreak, checkedToday, totalHarvests, allCheckedToday } = getTotalStats()
 
   // 根据种子类型获取成熟果实 emoji
   const getFruitEmoji = (seedType: string) => {
@@ -703,7 +708,7 @@ const CalendarPage: FC = () => {
               }}
               onClick={() => Taro.switchTab({ url: '/pages/goals/index' })}
             >
-              去播种 🌱
+              种下第一颗种子 🌱
             </Button>
           </View>
         ) : (
@@ -893,7 +898,7 @@ const CalendarPage: FC = () => {
                         fontWeight: '500'
                       }}
                     >
-                      {todayChecked ? '已浇水' : (isJustChecked ? '已浇水' : '浇水')}
+                      {todayChecked ? '今日已浇水 ✅' : (isJustChecked ? '今日已浇水 ✅' : '浇水 💦')}
                     </Text>
                   </View>
                 </View>
@@ -1044,7 +1049,7 @@ const CalendarPage: FC = () => {
                             fontWeight: '500'
                           }}
                         >
-                          {todayChecked ? '已浇水' : '浇水'}
+                          {todayChecked ? '今日已浇水 ✅' : '浇水 💦'}
                         </Text>
                       </View>
                     </View>
@@ -1153,6 +1158,28 @@ const CalendarPage: FC = () => {
             borderRadius: '0 0 20px 20px'
           }}
         />
+
+        {/* 全部打卡完成提示 */}
+        {activeGoals.length > 0 && allCheckedToday && (
+          <View
+            style={{
+              position: 'absolute',
+              bottom: '15px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              backgroundColor: 'rgba(255, 215, 0, 0.9)',
+              padding: '8px 16px',
+              borderRadius: '12px',
+              display: 'flex',
+              alignItems: 'center',
+              boxShadow: '0 2px 8px rgba(0,0,0,0.15)'
+            }}
+          >
+            <Text style={{ fontSize: '12px', color: '#5D4037', fontWeight: '600' }}>
+              今天已经长大啦 ✨
+            </Text>
+          </View>
+        )}
       </View>
 
       {/* ========== 目标详情弹窗 ========== */}
@@ -1260,7 +1287,7 @@ const CalendarPage: FC = () => {
                     handleWater(selectedGoal)
                   }}
                 >
-                  浇水 💦
+                  今日已浇水 ✅
                 </Button>
               </View>
             </View>
