@@ -1,5 +1,5 @@
 import { View, Text } from '@tarojs/components'
-import { useLoad, useDidShow } from '@tarojs/taro'
+import Taro, { useLoad, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Network } from '@/network'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
@@ -244,20 +244,230 @@ const CalendarPage: FC = () => {
           />
         </View>
 
-        {/* 天空区域 - 占2/3 */}
+        {/* 天空区域 - 占2/3，显示植物 */}
         <View
-          className="w-full flex flex-col items-center justify-center"
-          style={{ height: '66.67%' }}
+          className="w-full"
+          style={{ height: '66.67%', position: 'relative' }}
         >
-          {/* 阳光 */}
-          <Text className="text-3xl mb-2">☀️</Text>
-          {/* 提示文字 */}
-          <Text className="text-lg text-emerald-700 font-medium">
-            你的果园正在生长中
-          </Text>
-          <Text className="text-sm text-emerald-600 mt-1">
-            每日浇水，收获满满果实
-          </Text>
+          {/* 植物区域 */}
+          {(() => {
+            // 筛选进行中的目标（progress < 100，即未完成）
+            const activeGoals = goals.filter(g => g.status !== 'completed')
+            // 按创建时间排序，取前6个
+            const displayGoals = activeGoals.slice(0, 6)
+            const extraCount = activeGoals.length - 6
+            
+            // 根据进度计算植物 emoji
+            const getPlantEmoji = (completedDays: number, targetDays: number) => {
+              const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
+              if (progress === 0) return '🌰' // 种子
+              if (progress <= 25) return '🌱' // 嫩芽
+              if (progress <= 50) return '🌿' // 小苗
+              if (progress <= 75) return '🌸' // 开花
+              if (progress < 100) return '🍏' // 青涩果实
+              return '🍎' // 已完成（不应该出现在这里）
+            }
+            
+            // 截断名称
+            const truncateName = (name: string) => {
+              if (name.length <= 4) return name
+              return name.slice(0, 4) + '…'
+            }
+            
+            if (displayGoals.length === 0) {
+              // 空状态
+              return (
+                <View 
+                  className="flex flex-col items-center justify-center"
+                  style={{ height: '100%' }}
+                >
+                  <Text className="text-4xl mb-3">🌱</Text>
+                  <Text className="text-sm text-emerald-700 text-center px-4">
+                    你的果园还空空的，去播下第一颗种子吧 🌱
+                  </Text>
+                  <View className="mt-4">
+                    <Button 
+                      size="sm"
+                      className="bg-emerald-500 text-white rounded-full px-6"
+                      onClick={() => {
+                        Taro.switchTab({ url: '/pages/goals/index' })
+                      }}
+                    >
+                      去播种
+                    </Button>
+                  </View>
+                </View>
+              )
+            }
+            
+            // 有目标时显示植物
+            return (
+              <View 
+                className="flex flex-col items-center justify-center px-4"
+                style={{ height: '100%', paddingTop: '40px' }}
+              >
+                {/* 第一行植物 */}
+                <View 
+                  className="flex flex-row justify-around w-full mb-3"
+                >
+                  {displayGoals.slice(0, 3).map((goal) => {
+                    const progress = goal.targetDays > 0 
+                      ? (goal.completedDays / goal.targetDays) * 100 
+                      : 0
+                    
+                    return (
+                      <View 
+                        key={goal.id}
+                        className="flex flex-col items-center"
+                        style={{ width: '30%' }}
+                      >
+                        {/* 植物 emoji */}
+                        <Text className="text-3xl mb-1">
+                          {getPlantEmoji(goal.completedDays, goal.targetDays)}
+                        </Text>
+                        {/* 目标名称 */}
+                        <Text 
+                          className="text-xs text-slate-600 font-medium"
+                          style={{ textAlign: 'center' }}
+                        >
+                          {truncateName(goal.name)}
+                        </Text>
+                        {/* 进度条 */}
+                        <View 
+                          style={{
+                            width: '80%',
+                            height: '3px',
+                            backgroundColor: '#E8E8E8',
+                            borderRadius: '2px',
+                            marginTop: '4px',
+                            overflow: 'hidden'
+                          }}
+                        >
+                          <View 
+                            style={{
+                              width: `${Math.min(progress, 100)}%`,
+                              height: '100%',
+                              backgroundColor: '#4CAF50',
+                              borderRadius: '2px'
+                            }}
+                          />
+                        </View>
+                      </View>
+                    )
+                  })}
+                </View>
+                
+                {/* 第二行植物 */}
+                {displayGoals.length > 3 && (
+                  <View 
+                    className="flex flex-row justify-around w-full"
+                  >
+                    {displayGoals.slice(3, 6).map((goal) => {
+                      const progress = goal.targetDays > 0 
+                        ? (goal.completedDays / goal.targetDays) * 100 
+                        : 0
+                      
+                      return (
+                        <View 
+                          key={goal.id}
+                          className="flex flex-col items-center"
+                          style={{ width: '30%' }}
+                        >
+                          {/* 植物 emoji */}
+                          <Text className="text-3xl mb-1">
+                            {getPlantEmoji(goal.completedDays, goal.targetDays)}
+                          </Text>
+                          {/* 目标名称 */}
+                          <Text 
+                            className="text-xs text-slate-600 font-medium"
+                            style={{ textAlign: 'center' }}
+                          >
+                            {truncateName(goal.name)}
+                          </Text>
+                          {/* 进度条 */}
+                          <View 
+                            style={{
+                              width: '80%',
+                              height: '3px',
+                              backgroundColor: '#E8E8E8',
+                              borderRadius: '2px',
+                              marginTop: '4px',
+                              overflow: 'hidden'
+                            }}
+                          >
+                            <View 
+                              style={{
+                                width: `${Math.min(progress, 100)}%`,
+                                height: '100%',
+                                backgroundColor: '#4CAF50',
+                                borderRadius: '2px'
+                              }}
+                            />
+                          </View>
+                        </View>
+                      )
+                    })}
+                    {/* +N 标签 */}
+                    {extraCount > 0 && (
+                      <View 
+                        className="flex flex-col items-center justify-center"
+                        style={{ width: '30%' }}
+                      >
+                        <View 
+                          style={{
+                            width: '32px',
+                            height: '32px',
+                            borderRadius: '50%',
+                            backgroundColor: '#E8F5E9',
+                            borderWidth: '1px',
+                            borderColor: '#4CAF50',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center'
+                          }}
+                        >
+                          <Text className="text-sm text-emerald-600 font-medium">
+                            +{extraCount}
+                          </Text>
+                        </View>
+                      </View>
+                    )}
+                  </View>
+                )}
+                
+                {/* 只有3个或更少时，+N 显示在第一行末尾 */}
+                {displayGoals.length <= 3 && extraCount > 0 && (
+                  <View 
+                    className="flex flex-row justify-around w-full"
+                    style={{ marginTop: '12px' }}
+                  >
+                    <View 
+                      className="flex flex-col items-center justify-center"
+                      style={{ width: '30%' }}
+                    >
+                      <View 
+                        style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '50%',
+                          backgroundColor: '#E8F5E9',
+                          borderWidth: '1px',
+                          borderColor: '#4CAF50',
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'center'
+                        }}
+                      >
+                        <Text className="text-sm text-emerald-600 font-medium">
+                          +{extraCount}
+                        </Text>
+                      </View>
+                    </View>
+                  </View>
+                )}
+              </View>
+            )
+          })()}
         </View>
 
         {/* 洒水壶 - 右下角天空区域 */}
