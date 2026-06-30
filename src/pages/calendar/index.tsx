@@ -16,8 +16,7 @@ import {
   unlockSeeds,
   saveUnlockState,
   EasterEggSeed,
-  drawEasterEggSeed,
-  ALL_SEEDS
+  drawEasterEggSeed
 } from '@/config/seed-unlock'
 
 interface CheckInRecord {
@@ -381,12 +380,6 @@ const CalendarPage: FC = () => {
     return messages[Math.floor(Math.random() * messages.length)]
   }
 
-  // 获取已解锁种子数量
-  const getUnlockedSeedCount = () => {
-    const state = getUnlockState()
-    return state.unlockedSeeds.length + state.easterEggSeeds.length
-  }
-
   // 加载态骨架屏
   if (loading) {
     return (
@@ -433,11 +426,8 @@ const CalendarPage: FC = () => {
   // 活跃目标（非完成状态）
   const activeGoals = goals.filter(g => g.status !== 'completed')
   
-  // 今日已打卡的目标
+  // 今日日期字符串
   const todayStr = new Date().toISOString().split('T')[0]
-  const checkedGoalsToday = activeGoals.filter(g => 
-    checkIns.some(r => r.date === todayStr && r.goalId === g.id)
-  )
   
   // 显示的目标（最多6棵，分两排）
   const displayGoals = activeGoals.slice(0, 6)
@@ -504,23 +494,6 @@ const CalendarPage: FC = () => {
               onClick={() => setShowAIModal(true)}
             >
               <Text className="text-lg">✨</Text>
-            </View>
-            {/* 播种 */}
-            <View 
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(139, 195, 74, 0.2)',
-                borderWidth: '1px',
-                borderColor: '#8BC34A',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              onClick={() => Taro.switchTab({ url: '/pages/goals/index' })}
-            >
-              <Text className="text-lg">🌱</Text>
             </View>
           </View>
         </View>
@@ -1199,120 +1172,6 @@ const CalendarPage: FC = () => {
             borderRadius: '0 0 20px 20px'
           }}
         />
-      </View>
-
-      {/* ========== 底部快捷入口 ========== */}
-      <View 
-        style={{
-          display: 'flex',
-          flexDirection: 'row',
-          justifyContent: 'space-around',
-          marginTop: '12px',
-          padding: '12px 16px',
-          backgroundColor: 'rgba(253, 248, 240, 0.9)',
-          borderRadius: '16px',
-          borderWidth: '1px',
-          borderColor: 'rgba(139, 195, 74, 0.3)'
-        }}
-      >
-        {/* 种子图鉴 */}
-        <View 
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-          onClick={() => Taro.switchTab({ url: '/pages/stats/index' })}
-        >
-          <View 
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              backgroundColor: 'rgba(139, 195, 74, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Text className="text-2xl">📚</Text>
-          </View>
-          <Text style={{ fontSize: '12px', color: '#5D4037' }}>种子图鉴</Text>
-          <Text style={{ fontSize: '10px', color: '#8BC34A' }}>{getUnlockedSeedCount()}/{ALL_SEEDS.length}解锁</Text>
-        </View>
-        
-        {/* 我的时光 */}
-        <View 
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-          onClick={() => Taro.switchTab({ url: '/pages/stats/index' })}
-        >
-          <View 
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              backgroundColor: 'rgba(255, 152, 0, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Text className="text-2xl">📊</Text>
-          </View>
-          <Text style={{ fontSize: '12px', color: '#5D4037' }}>我的时光</Text>
-          <Text style={{ fontSize: '10px', color: '#FF9800' }}>{checkedGoalsToday.length}/{activeGoals.length}今日</Text>
-        </View>
-        
-        {/* 领果实 */}
-        <View 
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            gap: '4px'
-          }}
-          onClick={() => {
-            const matureGoals = goals.filter(g => {
-              const progress = g.targetDays > 0 ? (g.completedDays / g.targetDays) * 100 : 0
-              return progress >= 100 && g.status !== 'completed'
-            })
-            if (matureGoals.length > 0) {
-              setSelectedGoal(matureGoals[0])
-              setShowHarvestAnimation(true)
-              setHarvestPhase(0)
-              startHarvestAnimation()
-            } else {
-              Taro.showToast({ title: '还没有成熟的果实哦', icon: 'none' })
-            }
-          }}
-        >
-          <View 
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '12px',
-              backgroundColor: 'rgba(255, 215, 0, 0.15)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center'
-            }}
-          >
-            <Text className="text-2xl">🧺</Text>
-          </View>
-          <Text style={{ fontSize: '12px', color: '#5D4037' }}>领果实</Text>
-          <Text style={{ fontSize: '10px', color: '#FFD700' }}>
-            {goals.filter(g => {
-              const progress = g.targetDays > 0 ? (g.completedDays / g.targetDays) * 100 : 0
-              return progress >= 100 && g.status !== 'completed'
-            }).length}颗待收
-          </Text>
-        </View>
       </View>
 
       {/* ========== 目标详情弹窗 ========== */}
