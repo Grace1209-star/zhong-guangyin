@@ -114,7 +114,7 @@ const StatsPage: FC = () => {
           <CardContent className="p-8 text-center">
             <ChartBar size={48} color="#64748b" className="mx-auto mb-4" />
             <Text className="text-slate-500 text-sm">
-              暂无数据，开始打卡后即可查看统计
+              果园还空空的，去播一颗种子吧 🌱
             </Text>
           </CardContent>
         </Card>
@@ -138,7 +138,7 @@ const StatsPage: FC = () => {
             <Text className="text-xl font-bold text-emerald-600">
               {stats.totalCheckIns}
             </Text>
-            <Text className="text-sm text-slate-500">总打卡</Text>
+            <Text className="text-sm text-slate-500">已陪伴你 🌻</Text>
           </CardContent>
         </Card>
 
@@ -149,7 +149,7 @@ const StatsPage: FC = () => {
             <Text className="text-xl font-bold text-amber-500">
               {stats.streakDays}
             </Text>
-            <Text className="text-sm text-slate-500">☀️ 阳光天数</Text>
+            <Text className="text-sm text-slate-500">阳光值 ☀️</Text>
           </CardContent>
         </Card>
 

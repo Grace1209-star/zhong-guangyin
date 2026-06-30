@@ -1114,17 +1114,17 @@ const CalendarPage: FC = () => {
         </View>
       </View>
 
-      {/* 今日浇水 */}
+      {/* 今天照顾小树 */}
       <Card className="mb-4">
         <CardHeader className="pb-2">
-          <CardTitle className="text-lg">今日浇水 💧</CardTitle>
+          <CardTitle className="text-lg">今天照顾小树 🌳</CardTitle>
         </CardHeader>
         <CardContent className="p-4">
           {goals.length === 0 ? (
             <View className="text-center py-4">
               <Text className="text-4xl mb-2">🌱</Text>
               <Text className="text-slate-500 text-sm">
-                你的果园还是空的，去「播种」页面播种吧
+                果园还空空的，去播一颗种子吧 🌱
               </Text>
             </View>
           ) : (
@@ -1140,7 +1140,7 @@ const CalendarPage: FC = () => {
                 return (
                   <View className="mb-4 px-3 py-2 bg-slate-50 rounded-xl">
                     <Text className="text-sm text-slate-600">
-                      今日已完成：<Text className="font-bold text-emerald-500">{checkedGoalsToday.length}</Text>/<Text className="font-bold">{activeGoals.length}</Text> 个目标
+                      今天照顾了 <Text className="font-bold text-emerald-500">{checkedGoalsToday.length}</Text> 棵小树 🌳，共 <Text className="font-bold">{activeGoals.length}</Text> 棵
                     </Text>
                   </View>
                 )
@@ -1184,7 +1184,7 @@ const CalendarPage: FC = () => {
                         {isCheckedToday ? (
                           <View className="flex items-center gap-1 bg-emerald-100 px-3 py-1 rounded-full">
                             <Check size={16} color="#10b981" />
-                            <Text className="text-emerald-600 text-sm">已浇水</Text>
+                            <Text className="text-emerald-600 text-sm">今天已长大 ✨</Text>
                           </View>
                         ) : (
                           <Button
