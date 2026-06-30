@@ -370,12 +370,6 @@ const CalendarPage: FC = () => {
     Taro.switchTab({ url: '/pages/stats/index' })
   }
 
-  // 截断目标名称
-  const truncateName = (name: string) => {
-    if (name.length > 5) return name.slice(0, 5) + '...'
-    return name
-  }
-
   // 获取随机断签安慰文案
   const getRandomBreakMessage = () => {
     const messages = [
@@ -593,7 +587,7 @@ const CalendarPage: FC = () => {
           borderRadius: '20px',
           position: 'relative',
           overflow: 'hidden',
-          background: 'linear-gradient(180deg, #C8E6C9 0%, #FFF8E1 50%, #FFECB3 100%)',
+          background: 'linear-gradient(180deg, #E8F5E9 0%, #C8E6C9 30%, #FFF8E1 60%, #FFECB3 100%)',
           boxShadow: '0 4px 12px rgba(139, 195, 74, 0.25)'
         }}
       >
@@ -602,9 +596,9 @@ const CalendarPage: FC = () => {
           style={{
             position: 'absolute',
             top: '20px',
-            left: '15%',
-            fontSize: '24px',
-            opacity: 0.6
+            left: '12%',
+            fontSize: '28px',
+            opacity: 0.7
           }}
         >
           ☁️
@@ -612,10 +606,21 @@ const CalendarPage: FC = () => {
         <Text 
           style={{
             position: 'absolute',
-            top: '30px',
-            right: '20%',
-            fontSize: '20px',
+            top: '35px',
+            right: '18%',
+            fontSize: '22px',
             opacity: 0.5
+          }}
+        >
+          ☁️
+        </Text>
+        <Text 
+          style={{
+            position: 'absolute',
+            top: '50px',
+            left: '35%',
+            fontSize: '18px',
+            opacity: 0.4
           }}
         >
           ☁️
@@ -626,9 +631,9 @@ const CalendarPage: FC = () => {
           <Text 
             style={{
               position: 'absolute',
-              top: '15px',
-              right: '15px',
-              fontSize: '32px',
+              top: '12px',
+              right: '12px',
+              fontSize: '36px',
               animation: 'sun-glow 2s ease-in-out infinite'
             }}
           >
@@ -644,7 +649,7 @@ const CalendarPage: FC = () => {
             left: '12px',
             backgroundColor: '#D7CCC8',
             borderRadius: '8px',
-            padding: '6px 10px',
+            padding: '6px 12px',
             borderWidth: '1px',
             borderColor: '#A1887F',
             boxShadow: '0 2px 4px rgba(93, 64, 55, 0.3)'
@@ -655,21 +660,84 @@ const CalendarPage: FC = () => {
           </Text>
         </View>
 
+        {/* 波浪土地 - 底部1/3 */}
+        <View
+          style={{
+            position: 'absolute',
+            bottom: '0',
+            left: '0',
+            right: '0',
+            height: '35%',
+            backgroundColor: '#8D6E63'
+          }}
+        >
+          {/* 波浪曲线层1 - 最上层 */}
+          <View
+            style={{
+              position: 'absolute',
+              top: '-15px',
+              left: '-5%',
+              width: '110%',
+              height: '30px',
+              backgroundColor: '#8D6E63',
+              borderRadius: '80% 80% 0 0 / 100% 100% 0 0'
+            }}
+          />
+          {/* 波浪曲线层2 - 中间 */}
+          <View
+            style={{
+              position: 'absolute',
+              top: '-25px',
+              left: '5%',
+              width: '40%',
+              height: '35px',
+              backgroundColor: '#A1887F',
+              borderRadius: '70% 60% 0 0 / 90% 80% 0 0'
+            }}
+          />
+          {/* 波浪曲线层3 - 右侧 */}
+          <View
+            style={{
+              position: 'absolute',
+              top: '-20px',
+              right: '8%',
+              width: '35%',
+              height: '28px',
+              backgroundColor: '#6D4C41',
+              borderRadius: '60% 70% 0 0 / 80% 90% 0 0'
+            }}
+          />
+          
+          {/* 土地纹理点 */}
+          <View style={{ position: 'absolute', top: '20%', left: '15%' }}>
+            <View style={{ width: '4px', height: '4px', backgroundColor: '#5D4037', borderRadius: '50%', opacity: 0.5 }} />
+          </View>
+          <View style={{ position: 'absolute', top: '30%', left: '45%' }}>
+            <View style={{ width: '3px', height: '3px', backgroundColor: '#5D4037', borderRadius: '50%', opacity: 0.4 }} />
+          </View>
+          <View style={{ position: 'absolute', top: '25%', right: '25%' }}>
+            <View style={{ width: '5px', height: '5px', backgroundColor: '#5D4037', borderRadius: '50%', opacity: 0.6 }} />
+          </View>
+          <View style={{ position: 'absolute', top: '40%', right: '60%' }}>
+            <View style={{ width: '3px', height: '3px', backgroundColor: '#5D4037', borderRadius: '50%', opacity: 0.3 }} />
+          </View>
+        </View>
+
         {/* 果园场景内容 */}
         {activeGoals.length === 0 ? (
           // 空状态：引导播种
           <View 
             style={{
               position: 'absolute',
-              top: '50%',
+              top: '35%',
               left: '50%',
               transform: 'translate(-50%, -50%)',
               textAlign: 'center'
             }}
           >
-            <Text className="text-5xl mb-3">🌱</Text>
-            <Text style={{ fontSize: '14px', color: '#5D4037', marginBottom: '12px' }}>
-              果园还空空的，播颗种子吧
+            <Text className="text-5xl mb-4">🌱</Text>
+            <Text style={{ fontSize: '14px', color: '#5D4037', marginBottom: '16px', textAlign: 'center' }}>
+              你的果园还空空的{'\n'}去播下第一颗种子吧 🌱
             </Text>
             <Button 
               size="sm"
@@ -677,7 +745,7 @@ const CalendarPage: FC = () => {
                 backgroundColor: '#8BC34A',
                 color: '#fff',
                 borderRadius: '20px',
-                padding: '8px 20px'
+                padding: '10px 24px'
               }}
               onClick={() => Taro.switchTab({ url: '/pages/goals/index' })}
             >
@@ -685,207 +753,203 @@ const CalendarPage: FC = () => {
             </Button>
           </View>
         ) : (
-          // 植物展示区域
+          // 植物展示区域 - 错落排列
           <View 
             style={{
               position: 'absolute',
-              bottom: '15%',
+              bottom: '38%',
               left: '0',
               right: '0',
-              padding: '0 20px'
+              padding: '0 16px',
+              height: '55%'
             }}
           >
-            {/* 土地纹理层 */}
-            <View
-              style={{
-                position: 'absolute',
-                bottom: '-10px',
-                left: '10%',
-                right: '10%',
-                height: '30px',
-                backgroundColor: '#6D4C41',
-                borderRadius: '50% 50% 0 0',
-                opacity: 0.7
-              }}
-            />
-
-            {/* 第一排植物（最多3棵） */}
-            <View 
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                justifyContent: 'space-around',
-                marginBottom: '20px'
-              }}
-            >
-              {displayGoals.slice(0, 3).map((goal) => {
-                const progress = goal.targetDays > 0 ? (goal.completedDays / goal.targetDays) * 100 : 0
-                const isAnimating = animatingGoalId === goal.id
-                const isJustChecked = justCheckedGoalIds.has(goal.id)
-                const trunkHeight = getTrunkHeight(progress)
-                const canopySize = getCanopySize(progress)
-                const todayChecked = checkIns.some(r => r.date === todayStr && r.goalId === goal.id)
-                
-                return (
-                  <View 
-                    key={goal.id}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      width: '80px',
-                      position: 'relative'
-                    }}
-                    onClick={() => handlePlantClick(goal)}
-                  >
-                    {/* 成熟果树光晕 */}
-                    {progress >= 100 && (
-                      <View
-                        style={{
-                          position: 'absolute',
-                          top: '-10px',
-                          left: '-10px',
-                          right: '-10px',
-                          bottom: '0',
-                          borderRadius: '50%',
-                          background: 'radial-gradient(circle, rgba(255,215,0,0.4) 0%, transparent 70%)',
-                          animation: 'glow-pulse 2s ease-in-out infinite',
-                          zIndex: -1
-                        }}
-                      />
-                    )}
-                    
-                    {/* 树冠 emoji */}
-                    <Text 
+            {/* 植物错落排列 - 使用固定偏移值 */}
+            {/* 第一排：前3棵树 */}
+            {displayGoals.slice(0, 3).map((goal, index) => {
+              const progress = goal.targetDays > 0 ? (goal.completedDays / goal.targetDays) * 100 : 0
+              const isAnimating = animatingGoalId === goal.id
+              const isJustChecked = justCheckedGoalIds.has(goal.id)
+              const trunkHeight = getTrunkHeight(progress)
+              const canopySize = getCanopySize(progress)
+              const todayChecked = checkIns.some(r => r.date === todayStr && r.goalId === goal.id)
+              
+              // 固定的偏移值，形成错落效果
+              const offsets = [
+                { x: '5%', y: '0', scale: '1' },
+                { x: '35%', y: '-8px', scale: '1.05' },
+                { x: '65%', y: '4px', scale: '0.95' }
+              ]
+              const offset = offsets[index] || offsets[0]
+              
+              return (
+                <View 
+                  key={goal.id}
+                  style={{
+                    position: 'absolute',
+                    left: offset.x,
+                    top: offset.y,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    transform: `scale(${offset.scale})`
+                  }}
+                  onClick={() => handlePlantClick(goal)}
+                >
+                  {/* 成熟果树光晕 */}
+                  {progress >= 100 && (
+                    <View
                       style={{
-                        fontSize: `${canopySize}px`,
-                        lineHeight: 1,
-                        transform: isAnimating ? 'scale(1.15)' : 'scale(1)',
-                        transition: 'transform 0.4s ease-out'
+                        position: 'absolute',
+                        top: '-12px',
+                        left: '-12px',
+                        right: '-12px',
+                        bottom: '10px',
+                        borderRadius: '50%',
+                        background: 'radial-gradient(circle, rgba(255,215,0,0.5) 0%, rgba(255,165,0,0.2) 50%, transparent 70%)',
+                        animation: 'glow-pulse 2s ease-in-out infinite',
+                        zIndex: -1
                       }}
-                    >
-                      {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
-                    </Text>
-                    
-                    {/* 树干 */}
-                    {trunkHeight > 0 && (
-                      <View
-                        style={{
-                          width: '6px',
-                          height: `${trunkHeight}px`,
-                          backgroundColor: '#6D4C41',
-                          borderRadius: '2px',
-                          marginTop: '-2px'
-                        }}
-                      />
-                    )}
-                    
-                    {/* 种子阶段土堆 */}
-                    {progress === 0 && (
-                      <View
-                        style={{
-                          width: '20px',
-                          height: '8px',
-                          backgroundColor: '#8D6E63',
-                          borderRadius: '50% 50% 0 0',
-                          marginTop: '2px'
-                        }}
-                      />
-                    )}
-                    
-                    {/* 闪光粒子 */}
-                    {isAnimating && particles.map((p) => (
-                      <Text
-                        key={p.id}
+                    />
+                  )}
+                  
+                  {/* 成熟果实闪烁 */}
+                  {progress >= 100 && (
+                    <>
+                      <Text 
                         style={{
                           position: 'absolute',
-                          top: '0',
-                          fontSize: '12px',
-                          opacity: 0,
-                          animation: `particle-float 0.6s ease-out ${p.delay}ms forwards`
+                          top: '-8px',
+                          left: '8px',
+                          fontSize: '10px',
+                          animation: 'sparkle 1.5s ease-in-out infinite',
+                          opacity: 0.8
                         }}
                       >
                         ✨
                       </Text>
-                    ))}
-                    
-                    {/* 目标名称 */}
-                    <Text 
-                      style={{
-                        fontSize: '12px',
-                        color: '#5D4037',
-                        fontWeight: '500',
-                        marginTop: '4px',
-                        textAlign: 'center'
-                      }}
-                    >
-                      {truncateName(goal.name)}
-                    </Text>
-                    
-                    {/* 进度条 */}
-                    <View 
-                      style={{
-                        width: '50px',
-                        height: '4px',
-                        backgroundColor: '#E8E8E8',
-                        borderRadius: '2px',
-                        marginTop: '2px',
-                        overflow: 'hidden'
-                      }}
-                    >
-                      <View 
-                        style={{
-                          width: `${Math.min(progress, 100)}%`,
-                          height: '100%',
-                          backgroundColor: progress >= 100 ? '#FFD700' : '#4CAF50',
-                          borderRadius: '2px',
-                          transition: 'width 0.3s ease-out'
-                        }}
-                      />
-                    </View>
-                    
-                    {/* 打卡按钮 */}
-                    <View
-                      style={{
-                        marginTop: '6px',
-                        padding: '4px 12px',
-                        borderRadius: '12px',
-                        backgroundColor: todayChecked 
-                          ? 'rgba(76, 175, 80, 0.2)' 
-                          : (isJustChecked ? 'rgba(255, 152, 0, 0.3)' : '#8BC34A'),
-                        borderWidth: todayChecked ? '1px' : '0',
-                        borderColor: todayChecked ? '#4CAF50' : 'transparent'
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation()
-                        handleWater(goal)
-                      }}
-                    >
                       <Text 
                         style={{
-                          fontSize: '12px',
-                          color: todayChecked ? '#4CAF50' : '#fff',
-                          fontWeight: '500'
+                          position: 'absolute',
+                          top: '-4px',
+                          right: '10px',
+                          fontSize: '8px',
+                          animation: 'sparkle 1.5s ease-in-out 0.5s infinite',
+                          opacity: 0.6
                         }}
                       >
-                        {todayChecked ? '已浇水 ✓' : (isJustChecked ? '已浇水 ✓' : '浇水 💦')}
+                        ✨
                       </Text>
-                    </View>
+                    </>
+                  )}
+                  
+                  {/* 树冠 emoji */}
+                  <Text 
+                    style={{
+                      fontSize: `${canopySize}px`,
+                      lineHeight: 1,
+                      transform: isAnimating ? 'scale(1.2)' : 'scale(1)',
+                      transition: 'transform 0.4s ease-out',
+                      animation: progress >= 100 ? 'fruit-breathe 2s ease-in-out infinite' : 'none'
+                    }}
+                  >
+                    {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
+                  </Text>
+                  
+                  {/* 树干 */}
+                  {trunkHeight > 0 && (
+                    <View
+                      style={{
+                        width: '6px',
+                        height: `${trunkHeight}px`,
+                        backgroundColor: '#6D4C41',
+                        borderRadius: '2px',
+                        marginTop: '-2px'
+                      }}
+                    />
+                  )}
+                  
+                  {/* 种子阶段土堆 */}
+                  {progress === 0 && (
+                    <View
+                      style={{
+                        width: '22px',
+                        height: '10px',
+                        backgroundColor: '#8D6E63',
+                        borderRadius: '50% 50% 0 0',
+                        marginTop: '2px',
+                        boxShadow: '0 2px 4px rgba(93, 64, 55, 0.3)'
+                      }}
+                    />
+                  )}
+                  
+                  {/* 闪光粒子 */}
+                  {isAnimating && particles.map((p) => (
+                    <Text
+                      key={p.id}
+                      style={{
+                        position: 'absolute',
+                        top: '-5px',
+                        fontSize: '14px',
+                        opacity: 0,
+                        animation: `particle-float 0.6s ease-out ${p.delay}ms forwards`
+                      }}
+                    >
+                      ✨
+                    </Text>
+                  ))}
+                  
+                  {/* 目标名称（最多4个字） */}
+                  <Text 
+                    style={{
+                      fontSize: '11px',
+                      color: '#5D4037',
+                      fontWeight: '500',
+                      marginTop: '4px',
+                      textAlign: 'center',
+                      maxWidth: '60px',
+                      overflow: 'hidden',
+                      whiteSpace: 'nowrap'
+                    }}
+                  >
+                    {goal.name.length > 4 ? goal.name.slice(0, 4) + '..' : goal.name}
+                  </Text>
+                  
+                  {/* 打卡按钮 */}
+                  <View
+                    style={{
+                      marginTop: '4px',
+                      padding: '3px 10px',
+                      borderRadius: '10px',
+                      backgroundColor: todayChecked 
+                        ? 'rgba(76, 175, 80, 0.25)' 
+                        : (isJustChecked ? 'rgba(255, 152, 0, 0.35)' : '#8BC34A'),
+                      borderWidth: todayChecked ? '1px' : '0',
+                      borderColor: todayChecked ? '#4CAF50' : 'transparent'
+                    }}
+                    onClick={(e) => {
+                      e.stopPropagation()
+                      handleWater(goal)
+                    }}
+                  >
+                    <Text 
+                      style={{
+                        fontSize: '10px',
+                        color: todayChecked ? '#4CAF50' : '#fff',
+                        fontWeight: '500'
+                      }}
+                    >
+                      {todayChecked ? '已浇水' : (isJustChecked ? '已浇水' : '浇水')}
+                    </Text>
                   </View>
-                )
-              })}
-            </View>
+                </View>
+              )
+            })}
             
-            {/* 第二排植物（如果有） */}
+            {/* 第二排：后3棵树（如果有） */}
             {displayGoals.length > 3 && (
-              <View 
-                style={{
-                  display: 'flex',
-                  flexDirection: 'row',
-                  justifyContent: 'space-around'
-                }}
-              >
-                {displayGoals.slice(3, 6).map((goal) => {
+              <>
+                {displayGoals.slice(3, 6).map((goal, index) => {
                   const progress = goal.targetDays > 0 ? (goal.completedDays / goal.targetDays) * 100 : 0
                   const isAnimating = animatingGoalId === goal.id
                   const isJustChecked = justCheckedGoalIds.has(goal.id)
@@ -893,15 +957,25 @@ const CalendarPage: FC = () => {
                   const canopySize = getCanopySize(progress)
                   const todayChecked = checkIns.some(r => r.date === todayStr && r.goalId === goal.id)
                   
+                  // 第二排偏移值，与第一排错开
+                  const offsets = [
+                    { x: '18%', y: '45%', scale: '0.9' },
+                    { x: '50%', y: '48%', scale: '1' },
+                    { x: '80%', y: '43%', scale: '0.85' }
+                  ]
+                  const offset = offsets[index] || offsets[0]
+                  
                   return (
                     <View 
                       key={goal.id}
                       style={{
+                        position: 'absolute',
+                        left: offset.x,
+                        top: offset.y,
                         display: 'flex',
                         flexDirection: 'column',
                         alignItems: 'center',
-                        width: '80px',
-                        position: 'relative'
+                        transform: `scale(${offset.scale})`
                       }}
                       onClick={() => handlePlantClick(goal)}
                     >
@@ -913,13 +987,29 @@ const CalendarPage: FC = () => {
                             top: '-10px',
                             left: '-10px',
                             right: '-10px',
-                            bottom: '0',
+                            bottom: '8px',
                             borderRadius: '50%',
-                            background: 'radial-gradient(circle, rgba(255,215,0,0.4) 0%, transparent 70%)',
+                            background: 'radial-gradient(circle, rgba(255,215,0,0.5) 0%, transparent 70%)',
                             animation: 'glow-pulse 2s ease-in-out infinite',
                             zIndex: -1
                           }}
                         />
+                      )}
+                      
+                      {/* 成熟果实闪烁 */}
+                      {progress >= 100 && (
+                        <Text 
+                          style={{
+                            position: 'absolute',
+                            top: '-6px',
+                            left: '6px',
+                            fontSize: '8px',
+                            animation: 'sparkle 1.5s ease-in-out infinite',
+                            opacity: 0.7
+                          }}
+                        >
+                          ✨
+                        </Text>
                       )}
                       
                       {/* 树冠 */}
@@ -927,8 +1017,9 @@ const CalendarPage: FC = () => {
                         style={{
                           fontSize: `${canopySize}px`,
                           lineHeight: 1,
-                          transform: isAnimating ? 'scale(1.15)' : 'scale(1)',
-                          transition: 'transform 0.4s ease-out'
+                          transform: isAnimating ? 'scale(1.2)' : 'scale(1)',
+                          transition: 'transform 0.4s ease-out',
+                          animation: progress >= 100 ? 'fruit-breathe 2s ease-in-out infinite' : 'none'
                         }}
                       >
                         {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
@@ -938,7 +1029,7 @@ const CalendarPage: FC = () => {
                       {trunkHeight > 0 && (
                         <View
                           style={{
-                            width: '6px',
+                            width: '5px',
                             height: `${trunkHeight}px`,
                             backgroundColor: '#6D4C41',
                             borderRadius: '2px',
@@ -951,7 +1042,7 @@ const CalendarPage: FC = () => {
                       {progress === 0 && (
                         <View
                           style={{
-                            width: '20px',
+                            width: '18px',
                             height: '8px',
                             backgroundColor: '#8D6E63',
                             borderRadius: '50% 50% 0 0',
@@ -963,46 +1054,27 @@ const CalendarPage: FC = () => {
                       {/* 名称 */}
                       <Text 
                         style={{
-                          fontSize: '12px',
+                          fontSize: '10px',
                           color: '#5D4037',
                           fontWeight: '500',
-                          marginTop: '4px',
-                          textAlign: 'center'
-                        }}
-                      >
-                        {truncateName(goal.name)}
-                      </Text>
-                      
-                      {/* 进度条 */}
-                      <View 
-                        style={{
-                          width: '50px',
-                          height: '4px',
-                          backgroundColor: '#E8E8E8',
-                          borderRadius: '2px',
-                          marginTop: '2px',
+                          marginTop: '3px',
+                          textAlign: 'center',
+                          maxWidth: '50px',
                           overflow: 'hidden'
                         }}
                       >
-                        <View 
-                          style={{
-                            width: `${Math.min(progress, 100)}%`,
-                            height: '100%',
-                            backgroundColor: progress >= 100 ? '#FFD700' : '#4CAF50',
-                            borderRadius: '2px'
-                          }}
-                        />
-                      </View>
+                        {goal.name.length > 4 ? goal.name.slice(0, 4) + '..' : goal.name}
+                      </Text>
                       
                       {/* 打卡按钮 */}
                       <View
                         style={{
-                          marginTop: '6px',
-                          padding: '4px 12px',
-                          borderRadius: '12px',
+                          marginTop: '3px',
+                          padding: '2px 8px',
+                          borderRadius: '8px',
                           backgroundColor: todayChecked 
-                            ? 'rgba(76, 175, 80, 0.2)' 
-                            : (isJustChecked ? 'rgba(255, 152, 0, 0.3)' : '#8BC34A'),
+                            ? 'rgba(76, 175, 80, 0.25)' 
+                            : (isJustChecked ? 'rgba(255, 152, 0, 0.35)' : '#8BC34A'),
                           borderWidth: todayChecked ? '1px' : '0',
                           borderColor: todayChecked ? '#4CAF50' : 'transparent'
                         }}
@@ -1013,12 +1085,12 @@ const CalendarPage: FC = () => {
                       >
                         <Text 
                           style={{
-                            fontSize: '12px',
+                            fontSize: '9px',
                             color: todayChecked ? '#4CAF50' : '#fff',
                             fontWeight: '500'
                           }}
                         >
-                          {todayChecked ? '已浇水 ✓' : (isJustChecked ? '已浇水 ✓' : '浇水 💦')}
+                          {todayChecked ? '已浇水' : '浇水'}
                         </Text>
                       </View>
                     </View>
@@ -1029,17 +1101,19 @@ const CalendarPage: FC = () => {
                 {extraCount > 0 && (
                   <View 
                     style={{
+                      position: 'absolute',
+                      right: '5%',
+                      top: '50%',
                       display: 'flex',
                       flexDirection: 'column',
                       alignItems: 'center',
-                      justifyContent: 'center',
-                      width: '80px'
+                      justifyContent: 'center'
                     }}
                   >
                     <View 
                       style={{
-                        width: '40px',
-                        height: '40px',
+                        width: '36px',
+                        height: '36px',
                         borderRadius: '50%',
                         backgroundColor: 'rgba(139, 195, 74, 0.3)',
                         borderWidth: '2px',
@@ -1053,23 +1127,23 @@ const CalendarPage: FC = () => {
                         +{extraCount}
                       </Text>
                     </View>
-                    <Text style={{ fontSize: '12px', color: '#8D6E63', marginTop: '4px' }}>
-                      更多果树
+                    <Text style={{ fontSize: '10px', color: '#8D6E63', marginTop: '4px' }}>
+                      更多
                     </Text>
                   </View>
                 )}
-              </View>
+              </>
             )}
 
             {/* 小脚印装饰 */}
             <Text 
               style={{
                 position: 'absolute',
-                bottom: '5px',
-                left: '20%',
-                fontSize: '10px',
-                opacity: 0.4,
-                transform: 'rotate(15deg)'
+                bottom: '-30px',
+                left: '25%',
+                fontSize: '12px',
+                opacity: 0.5,
+                transform: 'rotate(20deg)'
               }}
             >
               👣
@@ -1077,29 +1151,52 @@ const CalendarPage: FC = () => {
             <Text 
               style={{
                 position: 'absolute',
-                bottom: '8px',
-                right: '25%',
+                bottom: '-35px',
+                right: '30%',
                 fontSize: '10px',
                 opacity: 0.4,
-                transform: 'rotate(-10deg)'
+                transform: 'rotate(-15deg)'
               }}
             >
               👣
             </Text>
+            
+            {/* 小花装饰 */}
+            <Text 
+              style={{
+                position: 'absolute',
+                bottom: '-20px',
+                left: '45%',
+                fontSize: '12px',
+                opacity: 0.6
+              }}
+            >
+              🌼
+            </Text>
+            <Text 
+              style={{
+                position: 'absolute',
+                bottom: '-25px',
+                right: '55%',
+                fontSize: '10px',
+                opacity: 0.5
+              }}
+            >
+              🌸
+            </Text>
           </View>
         )}
 
-        {/* 底部小木栏 */}
+        {/* 底部小栅栏 */}
         <View
           style={{
             position: 'absolute',
             bottom: '0',
             left: '0',
             right: '0',
-            height: '20px',
+            height: '8px',
             backgroundColor: '#A1887F',
-            borderRadius: '0 0 20px 20px',
-            opacity: 0.6
+            borderRadius: '0 0 20px 20px'
           }}
         />
       </View>
@@ -1723,16 +1820,16 @@ const CalendarPage: FC = () => {
       <View>
         <style>{`
           @keyframes glow-pulse {
-            0%, 100% { opacity: 0.3; transform: scale(1); }
-            50% { opacity: 0.5; transform: scale(1.05); }
+            0%, 100% { opacity: 0.4; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(1.08); }
           }
           @keyframes sun-glow {
             0%, 100% { transform: scale(1); opacity: 0.8; }
-            50% { transform: scale(1.1); opacity: 1; }
+            50% { transform: scale(1.15); opacity: 1; }
           }
           @keyframes particle-float {
             0% { opacity: 1; transform: translate(0, 0); }
-            100% { opacity: 0; transform: translate(var(--x, 30px), var(--y, -40px)); }
+            100% { opacity: 0; transform: translate(30px, -40px); }
           }
           @keyframes fruit-drop {
             0% { transform: translateY(-100px); opacity: 0; }
@@ -1741,6 +1838,16 @@ const CalendarPage: FC = () => {
           @keyframes star-pop {
             0% { opacity: 0; transform: scale(0); }
             100% { opacity: 1; transform: scale(1); }
+          }
+          @keyframes fruit-breathe {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.08); }
+          }
+          @keyframes sparkle {
+            0%, 100% { opacity: 0.6; transform: scale(1) rotate(0deg); }
+            25% { opacity: 1; transform: scale(1.2) rotate(10deg); }
+            50% { opacity: 0.8; transform: scale(1) rotate(-5deg); }
+            75% { opacity: 1; transform: scale(1.15) rotate(5deg); }
           }
         `}</style>
       </View>
