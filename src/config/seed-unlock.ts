@@ -47,6 +47,77 @@ export const EASTER_SEEDS: SeedType[] = [
   { id: 'rainbow', type: 'rainbow', name: '彩虹果', emoji: '🌈', rarity: 'easter', unlockCondition: '完成21天目标×5', unlockDescription: '完成5个21天目标解锁彩虹果', description: '七彩梦幻，极致收藏' }
 ]
 
+// ==================== 抽奖彩蛋种子 ====================
+
+// 抽奖彩蛋种子定义（打卡后随机获得）
+export interface EasterEggSeed {
+  id: string
+  name: string
+  displayEmoji: string  // 显示的 emoji（带特效）
+  baseEmoji: string     // 基础 emoji
+  probability: number   // 抽奖概率（百分比）
+  condition?: string    // 额外条件（如连续打卡≥7天）
+  description: string
+}
+
+export const EASTER_EGG_SEEDS: EasterEggSeed[] = [
+  {
+    id: 'golden_apple',
+    name: '金色苹果',
+    displayEmoji: '✨🍎',
+    baseEmoji: '🍎',
+    probability: 5,  // 5% 概率
+    description: '闪耀的金色光芒，象征幸运'
+  },
+  {
+    id: 'moon_grape',
+    name: '月光葡萄',
+    displayEmoji: '🌙🍇',
+    baseEmoji: '🍇',
+    probability: 3,  // 3% 概率
+    description: '月光下的紫色宝石，神秘优雅'
+  },
+  {
+    id: 'rainbow_strawberry',
+    name: '彩虹草莓',
+    displayEmoji: '🌈🍓',
+    baseEmoji: '🍓',
+    probability: 10,  // 10% 概率
+    condition: '连续打卡≥7天',  // 需要连续打卡7天才触发额外抽奖
+    description: '七彩梦幻的草莓，极致珍贵'
+  }
+]
+
+// 抽奖函数：返回中奖的彩蛋种子（如果中奖）
+export const drawEasterEggSeed = (
+  streakDays: number  // 当前连续打卡天数
+): EasterEggSeed | null => {
+  // 随机数（0-100）
+  const random = Math.random() * 100
+  
+  let cumulativeProbability = 0
+  
+  for (const egg of EASTER_EGG_SEEDS) {
+    // 检查是否有额外条件
+    if (egg.condition) {
+      // 彩虹草莓需要连续打卡≥7天才触发额外抽奖
+      if (egg.condition === '连续打卡≥7天' && streakDays < 7) {
+        continue  // 不满足条件，跳过这个彩蛋
+      }
+    }
+    
+    cumulativeProbability += egg.probability
+    
+    if (random < cumulativeProbability) {
+      console.log(`[彩蛋抽奖] 中奖！概率=${random.toFixed(2)}%，触发=${egg.probability}%，获得=${egg.name}`)
+      return egg
+    }
+  }
+  
+  console.log(`[彩蛋抽奖] 未中奖，概率=${random.toFixed(2)}%`)
+  return null
+}
+
 // 所有种子列表
 export const ALL_SEEDS: SeedType[] = [...BASIC_SEEDS, ...ADVANCED_SEEDS, ...RARE_SEEDS, ...LEGENDARY_SEEDS, ...EASTER_SEEDS]
 

@@ -18,7 +18,10 @@ import {
   SeedType,
   getUnlockState,
   checkAllSeedUnlocks,
-  unlockSeeds
+  unlockSeeds,
+  saveUnlockState,
+  EasterEggSeed,
+  drawEasterEggSeed
 } from '@/config/seed-unlock'
 
 interface CheckInRecord {
@@ -66,6 +69,10 @@ const CalendarPage: FC = () => {
   // 种子解锁弹窗
   const [showUnlockModal, setShowUnlockModal] = useState(false)
   const [newlyUnlockedSeeds, setNewlyUnlockedSeeds] = useState<SeedType[]>([])
+  
+  // 彩蛋种子中奖弹窗
+  const [showEasterEggModal, setShowEasterEggModal] = useState(false)
+  const [wonEasterEgg, setWonEasterEgg] = useState<EasterEggSeed | null>(null)
 
   // 检查并解锁种子
   const checkAndUnlockSeeds = (streakDays: number, totalCheckInDays: number, totalHarvests: number) => {
@@ -246,6 +253,26 @@ const CalendarPage: FC = () => {
           const totalCheckInDays = currentState.totalCheckInDays + 1
           const totalHarvests = currentState.totalHarvests
           checkAndUnlockSeeds(streakDays, totalCheckInDays, totalHarvests)
+          
+          // 彩蛋种子抽奖
+          const easterEgg = drawEasterEggSeed(streakDays)
+          if (easterEgg) {
+            // 检查是否已经获得过这个彩蛋种子
+            if (!currentState.easterEggSeeds.includes(easterEgg.id)) {
+              // 添加到彩蛋种子列表并保存
+              const newState = {
+                ...currentState,
+                easterEggSeeds: [...currentState.easterEggSeeds, easterEgg.id]
+              }
+              // 更新累计打卡天数
+              newState.totalCheckInDays = totalCheckInDays
+              saveUnlockState(newState)
+              
+              // 显示中奖弹窗
+              setWonEasterEgg(easterEgg)
+              setShowEasterEggModal(true)
+            }
+          }
         }, 2000)
       }
     } catch (error) {
@@ -2093,6 +2120,60 @@ const CalendarPage: FC = () => {
               onClick={() => setShowUnlockModal(false)}
             >
               <Text style={{ color: '#ffffff', fontSize: '16px', fontWeight: '500' }}>太棒了！</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* 彩蛋种子中奖弹窗 */}
+      {showEasterEggModal && wonEasterEgg && (
+        <View
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1001
+          }}
+          onClick={() => setShowEasterEggModal(false)}
+        >
+          <View
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '24px',
+              padding: '32px',
+              width: '80%',
+              maxWidth: '320px',
+              textAlign: 'center'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Text style={{ fontSize: '48px', marginBottom: '16px' }}>{wonEasterEgg.displayEmoji}</Text>
+            <Text style={{ fontSize: '18px', fontWeight: '600', color: '#7c3aed', marginBottom: '12px' }}>
+              ✨ 恭喜！
+            </Text>
+            <Text style={{ fontSize: '16px', color: '#374151', marginBottom: '8px' }}>
+              你获得了一颗【{wonEasterEgg.name}】种子！
+            </Text>
+            <Text style={{ fontSize: '14px', color: '#6b7280', marginBottom: '16px' }}>
+              {wonEasterEgg.description}
+            </Text>
+            <View
+              style={{
+                backgroundColor: '#7c3aed',
+                borderRadius: '24px',
+                padding: '12px 24px',
+                marginTop: '16px',
+                display: 'inline-flex'
+              }}
+              onClick={() => setShowEasterEggModal(false)}
+            >
+              <Text style={{ color: '#ffffff', fontSize: '16px', fontWeight: '500' }}>收下这份惊喜！</Text>
             </View>
           </View>
         </View>
