@@ -1,5 +1,4 @@
 import { View, Text } from '@tarojs/components'
-import { Input } from '@/components/ui/input'
 import Taro, { useLoad, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Network } from '@/network'
@@ -50,9 +49,6 @@ const CalendarPage: FC = () => {
   const [showHarvestAnimation, setShowHarvestAnimation] = useState(false)
   const [harvestPhase, setHarvestPhase] = useState(0)
   const [showFirstHarvestGuide, setShowFirstHarvestGuide] = useState(false)
-  const [showAIModal, setShowAIModal] = useState(false)
-  const [aiInput, setAiInput] = useState('')
-  const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'ai'; content: string }>>([])
 
   // 种子解锁弹窗
   const [showUnlockModal, setShowUnlockModal] = useState(false)
@@ -183,31 +179,6 @@ const CalendarPage: FC = () => {
   }
 
   // AI对话发送
-  const handleSendAI = async () => {
-    if (!aiInput.trim()) return
-    
-    const userMessage = aiInput.trim()
-    setAiInput('')
-    setAiMessages(prev => [...prev, { role: 'user', content: userMessage }])
-    
-    try {
-      const res = await Network.request({
-        url: '/api/ai/chat',
-        method: 'POST',
-        data: { message: userMessage }
-      })
-      
-      if (res.data?.code === 200 && res.data?.data?.response) {
-        setAiMessages(prev => [...prev, { role: 'ai', content: res.data.data.response }])
-      } else {
-        setAiMessages(prev => [...prev, { role: 'ai', content: '抱歉，我暂时无法回答这个问题，请稍后再试 🌱' }])
-      }
-    } catch (error) {
-      console.error('AI对话失败:', error)
-      setAiMessages(prev => [...prev, { role: 'ai', content: '抱歉，网络出了点问题，请稍后再试 🌱' }])
-    }
-  }
-
   // 触发生长动画
   const triggerGrowthAnimation = (goalId: number) => {
     setAnimatingGoalId(goalId)
@@ -498,26 +469,7 @@ const CalendarPage: FC = () => {
             </View>
           </View>
           
-          {/* 右侧：快捷入口（园丁AI + 播种） */}
-          <View style={{ display: 'flex', flexDirection: 'row', gap: '12px' }}>
-            {/* 园丁AI */}
-            <View 
-              style={{
-                width: '36px',
-                height: '36px',
-                borderRadius: '50%',
-                backgroundColor: 'rgba(139, 195, 74, 0.2)',
-                borderWidth: '1px',
-                borderColor: '#8BC34A',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center'
-              }}
-              onClick={() => setShowAIModal(true)}
-            >
-              <Text className="text-lg">✨</Text>
-            </View>
-          </View>
+
         </View>
       </View>
 
@@ -1453,122 +1405,6 @@ const CalendarPage: FC = () => {
             >
               去看看 🏆
             </Button>
-          </View>
-        </View>
-      )}
-
-      {/* ========== AI助手底部弹窗 ========== */}
-      {showAIModal && (
-        <View
-          style={{
-            position: 'fixed',
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            backgroundColor: 'rgba(0, 0, 0, 0.5)',
-            zIndex: 200,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'flex-end'
-          }}
-          onClick={() => setShowAIModal(false)}
-        >
-          <View
-            style={{
-              backgroundColor: '#ffffff',
-              borderRadius: '20px 20px 0 0',
-              padding: '20px',
-              maxHeight: '70vh',
-              minHeight: '50vh'
-            }}
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* 头部 */}
-            <View style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '16px' }}>
-              <View style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <Text className="text-2xl">✨</Text>
-                <Text style={{ fontSize: '18px', fontWeight: '600', color: '#5D4037' }}>AI园丁助手</Text>
-              </View>
-              <View onClick={() => setShowAIModal(false)}>
-                <Text style={{ fontSize: '20px', color: '#9ca3af' }}>✕</Text>
-              </View>
-            </View>
-
-            {/* 提示 */}
-            <View style={{ backgroundColor: '#f3e8ff', borderRadius: '12px', padding: '12px', marginBottom: '16px' }}>
-              <Text style={{ fontSize: '14px', color: '#7c3aed' }}>
-                🌱 我是你的果园小助手，可以为你提供今日建议、激励话语，或帮你分析进度~
-              </Text>
-            </View>
-
-            {/* 快捷功能 */}
-            <View style={{ marginBottom: '16px' }}>
-              <Text style={{ fontSize: '14px', color: '#6b7280', marginBottom: '8px' }}>快速开始：</Text>
-              <View style={{ display: 'flex', flexDirection: 'row', gap: '8px', flexWrap: 'wrap' }}>
-                <View 
-                  style={{ backgroundColor: '#10b981', borderRadius: '20px', padding: '8px 12px' }}
-                  onClick={() => setAiInput('请根据我的打卡情况给出今日的建议')}
-                >
-                  <Text style={{ fontSize: '13px', color: '#fff' }}>💡 今日建议</Text>
-                </View>
-                <View 
-                  style={{ backgroundColor: '#f59e0b', borderRadius: '20px', padding: '8px 12px' }}
-                  onClick={() => setAiInput('请给我一些激励的话语')}
-                >
-                  <Text style={{ fontSize: '13px', color: '#fff' }}>💪 激励话语</Text>
-                </View>
-              </View>
-            </View>
-
-            {/* 对话历史 */}
-            <View style={{ maxHeight: '200px', overflowY: 'auto' }}>
-              {aiMessages.map((msg, index) => (
-                <View
-                  key={index}
-                  style={{
-                    display: 'flex',
-                    flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
-                    marginBottom: '12px'
-                  }}
-                >
-                  <View
-                    style={{
-                      backgroundColor: msg.role === 'user' ? '#4CAF50' : '#f5f5f5',
-                      borderRadius: '16px',
-                      padding: '12px 16px',
-                      maxWidth: '80%'
-                    }}
-                  >
-                    <Text style={{ fontSize: '14px', color: msg.role === 'user' ? '#ffffff' : '#5D4037' }}>
-                      {msg.content}
-                    </Text>
-                  </View>
-                </View>
-              ))}
-            </View>
-
-            {/* 输入框 */}
-            <View style={{ display: 'flex', flexDirection: 'row', gap: '12px', alignItems: 'center', marginTop: '16px' }}>
-              <View style={{ flex: 1, backgroundColor: '#f5f5f5', borderRadius: '24px', padding: '12px 16px' }}>
-                <Input
-                  style={{ width: '100%', fontSize: '14px' }}
-                  placeholder="输入你想问的问题..."
-                  value={aiInput}
-                  onInput={(e) => setAiInput(e.detail.value)}
-                />
-              </View>
-              <View
-                style={{
-                  backgroundColor: '#4CAF50',
-                  borderRadius: '24px',
-                  padding: '12px 16px'
-                }}
-                onClick={handleSendAI}
-              >
-                <Text style={{ color: '#ffffff', fontSize: '14px', fontWeight: '500' }}>发送</Text>
-              </View>
-            </View>
           </View>
         </View>
       )}
