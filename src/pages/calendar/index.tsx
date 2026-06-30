@@ -42,6 +42,8 @@ const CalendarPage: FC = () => {
   const [loading, setLoading] = useState(true)
   const [wateringGoalId, setWateringGoalId] = useState<number | null>(null)
   const [showWaterAnimation, setShowWaterAnimation] = useState(false)
+  const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null)
+  const [showGoalModal, setShowGoalModal] = useState(false)
 
   useLoad(() => {
     console.log('日历页面加载')
@@ -129,6 +131,62 @@ const CalendarPage: FC = () => {
   }
 
   const { totalCompleted, maxStreak, checkedToday } = getTotalStats()
+
+  // 根据进度计算植物 emoji
+  const getPlantEmoji = (completedDays: number, targetDays: number) => {
+    const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
+    if (progress === 0) return '🌰' // 种子
+    if (progress <= 25) return '🌱' // 嫩芽
+    if (progress <= 50) return '🌿' // 小苗
+    if (progress <= 75) return '🌸' // 开花
+    if (progress < 100) return '🍏' // 青涩果实
+    return '🍎' // 已完成
+  }
+
+  // 根据进度获取状态文案
+  const getStatusText = (completedDays: number, targetDays: number) => {
+    const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
+    if (progress === 0) return '刚刚种下，等你来浇水 🌱'
+    if (progress <= 25) return '小芽破土而出，继续加油 💪'
+    if (progress <= 50) return '正在茁壮成长，坚持住 🌿'
+    if (progress <= 75) return '就要开花啦，好期待 🌸'
+    if (progress < 100) return '果实正在成熟，再等等 🍏'
+    return '已经成熟啦，去收获吧 🍎'
+  }
+
+  // 点击植物，显示进度卡片
+  const handlePlantClick = (goal: Goal) => {
+    setSelectedGoal(goal)
+    setShowGoalModal(true)
+  }
+
+  // 关闭弹窗
+  const handleCloseModal = () => {
+    setShowGoalModal(false)
+    setSelectedGoal(null)
+  }
+
+  // 从弹窗中去浇水
+  const handleWaterFromModal = async () => {
+    if (!selectedGoal) return
+    
+    const todayStr = new Date().toISOString().split('T')[0]
+    const alreadyChecked = checkIns.some(r => r.date === todayStr && r.goalId === selectedGoal.id)
+    
+    if (alreadyChecked) {
+      Taro.showToast({ title: '今天已经浇水啦', icon: 'none' })
+      return
+    }
+    
+    handleCloseModal()
+    await handleCheckIn(selectedGoal)
+  }
+
+  // 检查该目标今天是否已打卡
+  const isGoalCheckedToday = (goalId: number) => {
+    const todayStr = new Date().toISOString().split('T')[0]
+    return checkIns.some(r => r.date === todayStr && r.goalId === goalId)
+  }
 
   // 获取本周日期列表（从周一到周日）
   const getWeekDates = (): WeekDate[] => {
@@ -257,17 +315,6 @@ const CalendarPage: FC = () => {
             const displayGoals = activeGoals.slice(0, 6)
             const extraCount = activeGoals.length - 6
             
-            // 根据进度计算植物 emoji
-            const getPlantEmoji = (completedDays: number, targetDays: number) => {
-              const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
-              if (progress === 0) return '🌰' // 种子
-              if (progress <= 25) return '🌱' // 嫩芽
-              if (progress <= 50) return '🌿' // 小苗
-              if (progress <= 75) return '🌸' // 开花
-              if (progress < 100) return '🍏' // 青涩果实
-              return '🍎' // 已完成（不应该出现在这里）
-            }
-            
             // 截断名称
             const truncateName = (name: string) => {
               if (name.length <= 4) return name
@@ -318,8 +365,9 @@ const CalendarPage: FC = () => {
                     return (
                       <View 
                         key={goal.id}
-                        className="flex flex-col items-center"
-                        style={{ width: '30%' }}
+                        className="flex flex-col items-center bg-white rounded-lg p-2"
+                        style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer' }}
+                        onClick={() => handlePlantClick(goal)}
                       >
                         {/* 植物 emoji */}
                         <Text className="text-3xl mb-1">
@@ -370,8 +418,9 @@ const CalendarPage: FC = () => {
                       return (
                         <View 
                           key={goal.id}
-                          className="flex flex-col items-center"
-                          style={{ width: '30%' }}
+                          className="flex flex-col items-center bg-white rounded-lg p-2"
+                          style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer' }}
+                          onClick={() => handlePlantClick(goal)}
                         >
                           {/* 植物 emoji */}
                           <Text className="text-3xl mb-1">
@@ -797,6 +846,139 @@ const CalendarPage: FC = () => {
               <Text className="text-2xl animate-pulse">🌱</Text>
               <Text className="text-2xl">→</Text>
               <Text className="text-2xl animate-pulse">🌿</Text>
+            </View>
+          </View>
+        </View>
+      )}
+
+      {/* 目标进度卡片弹窗 */}
+      {showGoalModal && selectedGoal && (
+        <View
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.4)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 200
+          }}
+          onClick={handleCloseModal}
+        >
+          <View
+            className="bg-white rounded-3xl p-6 mx-4"
+            style={{
+              width: '85%',
+              maxWidth: '320px',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.15)'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 植物 emoji */}
+            <View className="flex justify-center mb-4">
+              <Text className="text-5xl">
+                {getPlantEmoji(selectedGoal.completedDays, selectedGoal.targetDays)}
+              </Text>
+            </View>
+
+            {/* 目标名称 */}
+            <View className="text-center mb-4">
+              <Text className="text-lg font-semibold text-slate-800">
+                {selectedGoal.name}
+              </Text>
+            </View>
+
+            {/* 进度环 */}
+            <View className="flex justify-center mb-4">
+              <View
+                style={{
+                  width: '100px',
+                  height: '100px',
+                  borderRadius: '50%',
+                  backgroundColor: '#E8E8E8',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  position: 'relative'
+                }}
+              >
+                {/* 进度填充 */}
+                <View
+                  style={{
+                    position: 'absolute',
+                    top: '10%',
+                    bottom: '10%',
+                    left: '10%',
+                    right: '10%',
+                    borderRadius: '50%',
+                    backgroundColor: '#4CAF50',
+                    opacity: (() => {
+                      const progress = selectedGoal.targetDays > 0
+                        ? (selectedGoal.completedDays / selectedGoal.targetDays)
+                        : 0
+                      return progress
+                    })()
+                  }}
+                />
+                {/* 进度文字 */}
+                <View
+                  className="bg-white rounded-full flex items-center justify-center"
+                  style={{
+                    width: '60px',
+                    height: '60px',
+                    zIndex: 2
+                  }}
+                >
+                  <Text className="text-lg font-bold text-emerald-600">
+                    {Math.round(
+                      selectedGoal.targetDays > 0
+                        ? (selectedGoal.completedDays / selectedGoal.targetDays) * 100
+                        : 0
+                    )}%
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            {/* 天数信息 */}
+            <View className="text-center mb-3">
+              <Text className="text-sm text-slate-600">
+                已坚持 <Text className="font-bold text-emerald-500">{selectedGoal.completedDays}</Text> 天 / {selectedGoal.targetDays} 天
+              </Text>
+            </View>
+
+            {/* 状态文案 */}
+            <View className="text-center mb-6 px-4">
+              <Text className="text-sm text-slate-500 leading-relaxed">
+                {getStatusText(selectedGoal.completedDays, selectedGoal.targetDays)}
+              </Text>
+            </View>
+
+            {/* 按钮 */}
+            <View className="flex justify-center">
+              {isGoalCheckedToday(selectedGoal.id) ? (
+                <View
+                  className="flex items-center gap-2 bg-emerald-100 px-6 py-3 rounded-full"
+                >
+                  <Check size={20} color="#10b981" />
+                  <Text className="text-emerald-600 font-medium">今天已浇水 ✅</Text>
+                </View>
+              ) : (
+                <Button
+                  className="bg-emerald-500 text-white rounded-full px-6 py-3"
+                  onClick={handleWaterFromModal}
+                >
+                  去浇水 💧
+                </Button>
+              )}
+            </View>
+
+            {/* 关闭提示 */}
+            <View className="text-center mt-4">
+              <Text className="text-xs text-slate-400">点击外部关闭</Text>
             </View>
           </View>
         </View>
