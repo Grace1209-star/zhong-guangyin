@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Plus, Pencil, Trash2, Target, Sun, Sprout, Sparkles, Send, Lock, Key, BookOpen } from 'lucide-react-taro'
+import { Plus, Pencil, Trash2, Target, Sun, Sprout, Sparkles, Send, Lock, Key, BookOpen, X } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
 
@@ -734,38 +734,69 @@ const GoalsPage: FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* 园丁AI对话弹窗 */}
-      <Dialog open={gardenerDialogOpen} onOpenChange={setGardenerDialogOpen}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Text className="text-lg">🌱 园丁AI</Text>
-            </DialogTitle>
-          </DialogHeader>
+      {/* 园丁AI对话弹窗 - 底部半屏弹窗 */}
+      {gardenerDialogOpen && (
+        <>
+          {/* 半透明遮罩 */}
+          <View
+            className="fixed inset-0 bg-black bg-opacity-50 z-40"
+            style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0,0,0,0.5)', zIndex: 40 }}
+            onClick={() => setGardenerDialogOpen(false)}
+          />
           
-          <View className="mt-4">
+          {/* 底部弹窗 - 65%高度 */}
+          <View 
+            className="fixed left-0 right-0 bg-white rounded-t-3xl z-50"
+            style={{ 
+              position: 'fixed', 
+              bottom: 0, 
+              left: 0, 
+              right: 0, 
+              height: '65vh', 
+              backgroundColor: '#fff', 
+              borderRadius: '24px 24px 0 0',
+              zIndex: 50,
+              display: 'flex', 
+              flexDirection: 'column'
+            }}
+          >
+            {/* 弹窗头部 */}
+            <View 
+              className="flex items-center justify-between px-4 py-3 border-b border-slate-100"
+              style={{ borderBottom: '1px solid #f1f5f9' }}
+            >
+              <Text className="text-lg font-medium">🌱 园丁AI</Text>
+              <View 
+                className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"
+                onClick={() => setGardenerDialogOpen(false)}
+              >
+                <X size={18} color="#64748b" />
+              </View>
+            </View>
+            
+            {/* 消息区域 - 可滚动 */}
             <ScrollView 
               scrollY 
-              className="bg-slate-50 rounded-xl p-3 mb-4"
-              style={{ height: '280px' }}
+              className="flex-1 px-4 py-3"
+              style={{ flex: 1, minHeight: '0' }}
             >
               {gardenerMessages.length === 0 && !gardenerLoading ? (
-                <View className="flex flex-col items-center justify-center h-full">
-                  <Text className="text-3xl mb-2">🌱</Text>
+                <View className="flex flex-col items-center justify-center py-12">
+                  <Text className="text-4xl mb-3">🌱</Text>
                   <Text className="text-sm text-slate-500">小园丁正在思考...</Text>
                 </View>
               ) : (
-                <View className="space-y-3">
+                <View className="space-y-3 pb-2">
                   {gardenerMessages.map((msg, index) => (
                     <View 
                       key={index} 
                       className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
                     >
                       <View 
-                        className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+                        className={`max-w-[85%] rounded-2xl px-4 py-3 ${
                           msg.role === 'user' 
                             ? 'bg-emerald-500 text-white' 
-                            : 'bg-white border border-slate-200'
+                            : 'bg-slate-100'
                         }`}
                       >
                         {msg.role === 'assistant' && (
@@ -786,7 +817,7 @@ const GoalsPage: FC = () => {
                   
                   {gardenerLoading && (
                     <View className="flex justify-start">
-                      <View className="bg-white border border-slate-200 rounded-2xl px-4 py-3">
+                      <View className="bg-slate-100 rounded-2xl px-4 py-3">
                         <Text className="block text-xs text-emerald-600 mb-1 font-medium">
                           🌱 园丁AI：
                         </Text>
@@ -800,37 +831,52 @@ const GoalsPage: FC = () => {
               )}
             </ScrollView>
             
-            <View className="flex flex-row gap-2">
-              <View className="flex-1 bg-slate-50 rounded-xl px-3 py-2">
-                <Input
-                  className="w-full bg-transparent"
-                  placeholder="回复小园丁..."
-                  value={gardenerInput}
-                  onInput={(e) => setGardenerInput(e.detail.value)}
-                  disabled={gardenerLoading}
-                />
-              </View>
-              <Button
-                size="sm"
-                className="bg-emerald-500 text-white rounded-xl px-4"
-                disabled={!gardenerInput.trim() || gardenerLoading}
-                onClick={() => sendGardenerMessage(gardenerInput)}
-              >
-                <Send size={16} color="#fff" />
-              </Button>
-            </View>
-            
+            {/* 使用目标按钮 */}
             {gardenerMessages.some(m => m.role === 'assistant' && m.content.includes('优化后的目标')) && (
-              <Button
-                className="w-full mt-4 bg-amber-500 text-white"
-                onClick={useOptimizedGoal}
-              >
-                <Text className="font-medium">✨ 使用这个目标</Text>
-              </Button>
+              <View className="px-4 py-2">
+                <Button
+                  className="w-full bg-amber-500 text-white rounded-xl"
+                  onClick={useOptimizedGoal}
+                >
+                  <Text className="font-medium">✨ 使用这个目标</Text>
+                </Button>
+              </View>
             )}
+            
+            {/* 底部输入框 - 固定 */}
+            <View 
+              className="px-4 py-3 border-t border-slate-100 bg-white"
+              style={{ borderTop: '1px solid #f1f5f9' }}
+            >
+              <View style={{ display: 'flex', flexDirection: 'row', gap: '8px' }}>
+                <View 
+                  className="flex-1 bg-slate-50 rounded-xl"
+                  style={{ flex: 1, backgroundColor: '#f1f5f9', borderRadius: '12px', padding: '8px 12px' }}
+                >
+                  <Input
+                    style={{ width: '100%', backgroundColor: 'transparent', fontSize: '14px' }}
+                    placeholder="回复小园丁..."
+                    value={gardenerInput}
+                    onInput={(e) => setGardenerInput(e.detail.value)}
+                    disabled={gardenerLoading}
+                  />
+                </View>
+                <View style={{ flexShrink: 0 }}>
+                  <Button
+                    size="sm"
+                    className="bg-emerald-500 text-white rounded-xl"
+                    style={{ backgroundColor: '#059669', borderRadius: '12px', padding: '8px 16px' }}
+                    disabled={!gardenerInput.trim() || gardenerLoading}
+                    onClick={() => sendGardenerMessage(gardenerInput)}
+                  >
+                    <Send size={16} color="#fff" />
+                  </Button>
+                </View>
+              </View>
+            </View>
           </View>
-        </DialogContent>
-      </Dialog>
+        </>
+      )}
 
       {/* 种子图鉴弹窗 */}
       <Dialog open={seedBookOpen} onOpenChange={setSeedBookOpen}>
