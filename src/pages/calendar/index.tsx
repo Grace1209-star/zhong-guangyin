@@ -515,13 +515,30 @@ const CalendarPage: FC = () => {
 
       {/* 阳光（连续打卡）& 累计（总打卡天数）分开展示 */}
       <View className="flex items-center gap-4 mb-4">
-        {/* 阳光 - 连续打卡天数（断签时显示多云） */}
-        <View className={`flex items-center gap-1 px-4 py-3 rounded-xl ${checkedToday ? 'bg-orange-50' : 'bg-slate-100'}`}>
-          <Text className="text-xl">{checkedToday ? '☀️' : '☁️'}</Text>
-          <Text className="text-sm text-slate-600">
-            {checkedToday ? '阳光' : '多云'} <Text className={`font-bold ${checkedToday ? 'text-orange-500' : 'text-slate-500'}`}>{maxStreak}</Text> 天
-          </Text>
-        </View>
+        {/* 阳光 - 根据打卡状态显示不同文案 */}
+        {totalCompleted === 0 ? (
+          // 新用户：显示欢迎文案
+          <View className="flex items-center gap-1 px-4 py-3 rounded-xl bg-emerald-50">
+            <Text className="text-xl">🌱</Text>
+            <Text className="text-sm text-emerald-600 font-medium">新园丁</Text>
+          </View>
+        ) : maxStreak === 0 ? (
+          // 有过打卡但断签了：显示多云
+          <View className="flex items-center gap-1 px-4 py-3 rounded-xl bg-slate-100">
+            <Text className="text-xl">☁️</Text>
+            <Text className="text-sm text-slate-600">
+              多云 <Text className="font-bold text-slate-500">0</Text> 天
+            </Text>
+          </View>
+        ) : (
+          // 正常打卡：显示阳光
+          <View className="flex items-center gap-1 px-4 py-3 rounded-xl bg-orange-50">
+            <Text className="text-xl">☀️</Text>
+            <Text className="text-sm text-slate-600">
+              阳光 <Text className="font-bold text-orange-500">{maxStreak}</Text> 天
+            </Text>
+          </View>
+        )}
         
         {/* 累计 - 总打卡天数（不受断签影响） */}
         <View className="flex items-center gap-1 px-4 py-3 bg-emerald-50 rounded-xl">
@@ -532,8 +549,8 @@ const CalendarPage: FC = () => {
         </View>
       </View>
 
-      {/* 断签安慰文案（只显示一次，打卡后消失） */}
-      {!checkedToday && goals.length > 0 && (
+      {/* 断签安慰文案（有过打卡但今天没打卡时显示，打卡后消失） */}
+      {!checkedToday && totalCompleted > 0 && goals.length > 0 && (
         <View 
           className="flex items-center justify-center mb-4 px-4 py-3 rounded-xl"
           style={{
