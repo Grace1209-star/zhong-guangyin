@@ -28,6 +28,7 @@ export const goals = pgTable(
     description: text("description"),
     category: varchar("category", { length: 50 }).notNull().default('其他'),
     seed_type: varchar("seed_type", { length: 20 }).notNull().default('apple'),
+    difficulty: varchar("difficulty", { length: 20 }).notNull().default('medium'),
     target_days: integer("target_days").notNull().default(21),
     completed_days: integer("completed_days").notNull().default(0), // 累计打卡天数
     streak_days: integer("streak_days").notNull().default(0),       // 连续打卡天数

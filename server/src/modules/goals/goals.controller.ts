@@ -48,9 +48,19 @@ export class GoalsController {
   }
 
   @Post()
-  async createGoal(@Body() body: NewGoal) {
+  async createGoal(@Body() body: any) {
     console.log('[GoalsController] POST /api/goals, body:', body)
-    const goal = await this.goalsService.create(body)
+    // 将前端 camelCase 字段转换为数据库 snake_case
+    const dbData = {
+      name: body.name,
+      description: body.description,
+      category: body.category,
+      seed_type: body.seedType || body.seed_type || 'apple',
+      difficulty: body.difficulty || body.difficulty || 'medium',
+      target_days: body.targetDays || body.target_days || 21,
+      user_id: body.user_id || 'default_user'
+    }
+    const goal = await this.goalsService.create(dbData)
     console.log('[GoalsController] 创建目标成功:', goal)
     return {
       code: 200,
