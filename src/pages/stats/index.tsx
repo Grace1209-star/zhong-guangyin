@@ -136,7 +136,7 @@ const StatsPage: FC = () => {
           <CardContent className="p-4 text-center">
             <Calendar size={24} color="#059669" className="mx-auto mb-2" />
             <Text className="text-xl font-bold text-emerald-600">
-              {stats.totalCheckIns}
+              {stats.totalCheckIns || '--'}
             </Text>
             <Text className="text-sm text-slate-500">已陪伴你 🌻</Text>
           </CardContent>
@@ -147,9 +147,9 @@ const StatsPage: FC = () => {
           <CardContent className="p-4 text-center">
             <Sun size={24} color={stats.streakDays > 0 ? '#f59e0b' : '#64748b'} className="mx-auto mb-2" />
             <Text className="text-xl font-bold text-amber-500">
-              {stats.streakDays}
+              {stats.streakDays || '--'}
             </Text>
-            <Text className="text-sm text-slate-500">阳光值 ☀️</Text>
+            <Text className="text-sm text-slate-500">连续打卡 ☀️</Text>
           </CardContent>
         </Card>
 
@@ -158,9 +158,9 @@ const StatsPage: FC = () => {
           <CardContent className="p-4 text-center">
             <TrendingUp size={24} color="#3b82f6" className="mx-auto mb-2" />
             <Text className="text-xl font-bold text-blue-600">
-              {stats.longestStreak}
+              {stats.longestStreak || '--'}
             </Text>
-            <Text className="text-sm text-slate-500">最长阳光</Text>
+            <Text className="text-sm text-slate-500">最长连续</Text>
           </CardContent>
         </Card>
 
@@ -169,7 +169,7 @@ const StatsPage: FC = () => {
           <CardContent className="p-4 text-center">
             <Award size={24} color="#8b5cf6" className="mx-auto mb-2" />
             <Text className="text-xl font-bold text-purple-600">
-              {stats.completionRate}%
+              {stats.completionRate ? `${stats.completionRate}%` : '--'}
             </Text>
             <Text className="text-sm text-slate-500">完成率</Text>
           </CardContent>
@@ -185,15 +185,15 @@ const StatsPage: FC = () => {
           <View className="flex justify-between mb-4">
             <View>
               <Text className="text-sm text-slate-500">总目标</Text>
-              <Text className="text-lg font-bold text-slate-800">{stats.totalGoals}</Text>
+              <Text className="text-lg font-bold text-slate-800">{stats.totalGoals || '--'}</Text>
             </View>
             <View>
               <Text className="text-sm text-slate-500">进行中</Text>
-              <Text className="text-lg font-bold text-emerald-600">{stats.activeGoals}</Text>
+              <Text className="text-lg font-bold text-emerald-600">{stats.activeGoals || '--'}</Text>
             </View>
             <View>
-              <Text className="text-sm text-slate-500">已完成</Text>
-              <Text className="text-lg font-bold text-amber-500">{stats.completedGoals}</Text>
+              <Text className="text-sm text-slate-500">已结果</Text>
+              <Text className="text-lg font-bold text-amber-500">{stats.completedGoals || '--'}</Text>
             </View>
           </View>
           
