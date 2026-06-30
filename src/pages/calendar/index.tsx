@@ -44,6 +44,8 @@ const CalendarPage: FC = () => {
   const [showWaterAnimation, setShowWaterAnimation] = useState(false)
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null)
   const [showGoalModal, setShowGoalModal] = useState(false)
+  const [animatingGoalId, setAnimatingGoalId] = useState<number | null>(null)
+  const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number }>>([])
 
   useLoad(() => {
     console.log('日历页面加载')
@@ -102,6 +104,9 @@ const CalendarPage: FC = () => {
       console.log('打卡结果:', res.data)
       
       if (res.data?.code === 200) {
+        // 触发生长动画
+        triggerGrowthAnimation(goal.id)
+        
         // 动画持续 2 秒后刷新数据
         setTimeout(() => {
           setShowWaterAnimation(false)
@@ -114,6 +119,27 @@ const CalendarPage: FC = () => {
       setShowWaterAnimation(false)
       setWateringGoalId(null)
     }
+  }
+
+  // 触发生长动画
+  const triggerGrowthAnimation = (goalId: number) => {
+    // 设置动画状态
+    setAnimatingGoalId(goalId)
+    
+    // 生成闪光粒子
+    const newParticles = Array.from({ length: 5 }, (_, i) => ({
+      id: Date.now() + i,
+      x: Math.random() * 60 - 30, // -30 到 30 的随机偏移
+      y: Math.random() * 40 - 20, // -20 到 20 的随机偏移
+      delay: i * 100 // 每个粒子延迟 100ms
+    }))
+    setParticles(newParticles)
+    
+    // 动画结束后清除状态
+    setTimeout(() => {
+      setAnimatingGoalId(null)
+      setParticles([])
+    }, 800)
   }
 
   // 获取已打卡日期列表（用于日历绿叶标记）
@@ -361,18 +387,43 @@ const CalendarPage: FC = () => {
                     const progress = goal.targetDays > 0 
                       ? (goal.completedDays / goal.targetDays) * 100 
                       : 0
+                    const isAnimating = animatingGoalId === goal.id
                     
                     return (
                       <View 
                         key={goal.id}
                         className="flex flex-col items-center bg-white rounded-lg p-2"
-                        style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer' }}
+                        style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer', position: 'relative' }}
                         onClick={() => handlePlantClick(goal)}
                       >
-                        {/* 植物 emoji */}
-                        <Text className="text-3xl mb-1">
+                        {/* 植物 emoji - 动画效果 */}
+                        <Text 
+                          className="text-3xl mb-1"
+                          style={{
+                            transform: isAnimating ? 'scale(1.3)' : 'scale(1)',
+                            transition: 'transform 0.3s ease-out',
+                            animation: isAnimating ? 'grow-bounce 0.5s ease-out' : 'none'
+                          }}
+                        >
                           {getPlantEmoji(goal.completedDays, goal.targetDays)}
                         </Text>
+                        {/* 闪光粒子 */}
+                        {isAnimating && particles.map((p) => (
+                          <Text
+                            key={p.id}
+                            style={{
+                              position: 'absolute',
+                              top: '10px',
+                              left: '50%',
+                              transform: `translate(${p.x}px, ${p.y}px)`,
+                              opacity: 0,
+                              animation: `particle-float 0.6s ease-out ${p.delay}ms forwards`,
+                              fontSize: '12px'
+                            }}
+                          >
+                            ✨
+                          </Text>
+                        ))}
                         {/* 目标名称 */}
                         <Text 
                           className="text-xs text-slate-600 font-medium"
@@ -396,7 +447,8 @@ const CalendarPage: FC = () => {
                               width: `${Math.min(progress, 100)}%`,
                               height: '100%',
                               backgroundColor: '#4CAF50',
-                              borderRadius: '2px'
+                              borderRadius: '2px',
+                              transition: 'width 0.3s ease-out'
                             }}
                           />
                         </View>
@@ -414,18 +466,43 @@ const CalendarPage: FC = () => {
                       const progress = goal.targetDays > 0 
                         ? (goal.completedDays / goal.targetDays) * 100 
                         : 0
+                      const isAnimating = animatingGoalId === goal.id
                       
                       return (
                         <View 
                           key={goal.id}
                           className="flex flex-col items-center bg-white rounded-lg p-2"
-                          style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer' }}
+                          style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer', position: 'relative' }}
                           onClick={() => handlePlantClick(goal)}
                         >
-                          {/* 植物 emoji */}
-                          <Text className="text-3xl mb-1">
+                          {/* 植物 emoji - 动画效果 */}
+                          <Text 
+                            className="text-3xl mb-1"
+                            style={{
+                              transform: isAnimating ? 'scale(1.3)' : 'scale(1)',
+                              transition: 'transform 0.3s ease-out',
+                              animation: isAnimating ? 'grow-bounce 0.5s ease-out' : 'none'
+                            }}
+                          >
                             {getPlantEmoji(goal.completedDays, goal.targetDays)}
                           </Text>
+                          {/* 闪光粒子 */}
+                          {isAnimating && particles.map((p) => (
+                            <Text
+                              key={p.id}
+                              style={{
+                                position: 'absolute',
+                                top: '10px',
+                                left: '50%',
+                                transform: `translate(${p.x}px, ${p.y}px)`,
+                                opacity: 0,
+                                animation: `particle-float 0.6s ease-out ${p.delay}ms forwards`,
+                                fontSize: '12px'
+                              }}
+                            >
+                              ✨
+                            </Text>
+                          ))}
                           {/* 目标名称 */}
                           <Text 
                             className="text-xs text-slate-600 font-medium"
@@ -449,7 +526,8 @@ const CalendarPage: FC = () => {
                                 width: `${Math.min(progress, 100)}%`,
                                 height: '100%',
                                 backgroundColor: '#4CAF50',
-                                borderRadius: '2px'
+                                borderRadius: '2px',
+                                transition: 'width 0.3s ease-out'
                               }}
                             />
                           </View>
