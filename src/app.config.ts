@@ -33,7 +33,7 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/stats/index',
-        text: '成长',
+        text: '统计',
         iconPath: './assets/tabbar/chart-bar-big.png',
         selectedIconPath: './assets/tabbar/chart-bar-big-active.png'
       },

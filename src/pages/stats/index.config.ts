@@ -1,9 +1,9 @@
 export default typeof definePageConfig === 'function'
   ? definePageConfig({
-      navigationBarTitleText: '成长记录',
+      navigationBarTitleText: '数据统计',
       enablePullDownRefresh: true
     })
   : {
-      navigationBarTitleText: '成长记录',
+      navigationBarTitleText: '数据统计',
       enablePullDownRefresh: true
     }

@@ -1,4 +1,5 @@
 import { View, Text } from '@tarojs/components'
+import { Input } from '@/components/ui/input'
 import Taro, { useLoad, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
 import { Network } from '@/network'
@@ -50,6 +51,9 @@ const CalendarPage: FC = () => {
   const [showHarvestAnimation, setShowHarvestAnimation] = useState(false)
   const [harvestPhase, setHarvestPhase] = useState(0) // 0:初始, 1:蒙层, 2:掉落, 3:闪烁, 4:成功, 5:按钮
   const [showFirstHarvestGuide, setShowFirstHarvestGuide] = useState(false) // 首次收获引导弹窗
+  const [showAIModal, setShowAIModal] = useState(false) // AI对话窗口
+  const [aiInput, setAiInput] = useState('') // AI输入内容
+  const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'ai'; content: string }>>([]) // AI对话记录
 
   useLoad(() => {
     console.log('果园页面加载')
@@ -214,6 +218,36 @@ const CalendarPage: FC = () => {
       console.error('打卡失败:', error)
       setShowWaterAnimation(false)
       setWateringGoalId(null)
+    }
+  }
+
+  // AI对话发送
+  const handleSendAI = async () => {
+    if (!aiInput.trim()) return
+    
+    const userMessage = aiInput.trim()
+    setAiInput('')
+    
+    // 添加用户消息
+    setAiMessages(prev => [...prev, { role: 'user', content: userMessage }])
+    
+    try {
+      // 调用后端AI接口
+      const res = await Network.request({
+        url: '/api/ai/chat',
+        method: 'POST',
+        data: { message: userMessage }
+      })
+      
+      if (res.data?.code === 200 && res.data?.data?.response) {
+        // 添加AI回复
+        setAiMessages(prev => [...prev, { role: 'ai', content: res.data.data.response }])
+      } else {
+        setAiMessages(prev => [...prev, { role: 'ai', content: '抱歉，我暂时无法回答这个问题，请稍后再试 🌱' }])
+      }
+    } catch (error) {
+      console.error('AI对话失败:', error)
+      setAiMessages(prev => [...prev, { role: 'ai', content: '抱歉，网络出了点问题，请稍后再试 🌱' }])
     }
   }
 
@@ -505,9 +539,7 @@ const CalendarPage: FC = () => {
         {/* AI助手入口 */}
         <View
           className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-r from-violet-100 to-purple-100 border border-violet-200"
-          onClick={() => {
-            Taro.navigateTo({ url: '/pages/ai/index' })
-          }}
+          onClick={() => setShowAIModal(true)}
         >
           <Text className="text-lg">✨</Text>
         </View>
@@ -1822,6 +1854,135 @@ const CalendarPage: FC = () => {
               }}
             >
               点击外部关闭
+            </Text>
+          </View>
+        </View>
+      )}
+
+      {/* AI助手底部弹窗 */}
+      {showAIModal && (
+        <View
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            zIndex: 200,
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'flex-end'
+          }}
+          onClick={() => setShowAIModal(false)}
+        >
+          <View
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '20px 20px 0 0',
+              padding: '20px',
+              maxHeight: '70vh',
+              minHeight: '50vh'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* AI助手头部 */}
+            <View style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
+              <View style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                <Text className="text-2xl">✨</Text>
+                <Text style={{ fontSize: '18px', fontWeight: '600', color: '#374151' }}>AI 小助手</Text>
+              </View>
+              <View
+                style={{ padding: '4px 8px' }}
+                onClick={() => setShowAIModal(false)}
+              >
+                <Text style={{ fontSize: '20px', color: '#9ca3af' }}>✕</Text>
+              </View>
+            </View>
+
+            {/* 提示信息 */}
+            <View style={{ backgroundColor: '#f3e8ff', borderRadius: '12px', padding: '12px', marginBottom: '16px' }}>
+              <Text style={{ fontSize: '14px', color: '#7c3aed' }}>
+                🌱 我是你的果园小助手，可以帮你制定目标计划、提供成长建议，或者陪你聊聊坚持路上的心情~
+              </Text>
+            </View>
+
+            {/* 快捷问题 */}
+            <View style={{ marginBottom: '16px' }}>
+              <Text style={{ fontSize: '14px', color: '#6b7280', marginBottom: '8px' }}>试试问我：</Text>
+              <View style={{ display: 'flex', flexDirection: 'row', gap: '8px', flexWrap: 'wrap' }}>
+                <View style={{ backgroundColor: '#f5f5f5', borderRadius: '20px', padding: '8px 12px' }}>
+                  <Text style={{ fontSize: '13px', color: '#374151' }}>如何养成早起习惯？</Text>
+                </View>
+                <View style={{ backgroundColor: '#f5f5f5', borderRadius: '20px', padding: '8px 12px' }}>
+                  <Text style={{ fontSize: '13px', color: '#374151' }}>打卡坚持不下怎么办？</Text>
+                </View>
+                <View style={{ backgroundColor: '#f5f5f5', borderRadius: '20px', padding: '8px 12px' }}>
+                  <Text style={{ fontSize: '13px', color: '#374151' }}>给我一些鼓励吧~</Text>
+                </View>
+              </View>
+            </View>
+
+            {/* 对话历史 */}
+            <View style={{ flex: 1, maxHeight: '200px', overflowY: 'auto' }}>
+              {aiMessages.map((msg, index) => (
+                <View
+                  key={index}
+                  style={{
+                    display: 'flex',
+                    flexDirection: msg.role === 'user' ? 'row-reverse' : 'row',
+                    marginBottom: '12px',
+                    gap: '8px'
+                  }}
+                >
+                  <View
+                    style={{
+                      backgroundColor: msg.role === 'user' ? '#10b981' : '#f5f5f5',
+                      borderRadius: '16px',
+                      padding: '12px 16px',
+                      maxWidth: '80%'
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: '14px',
+                        color: msg.role === 'user' ? '#ffffff' : '#374151'
+                      }}
+                    >
+                      {msg.content}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+
+            {/* 输入框 */}
+            <View style={{ display: 'flex', flexDirection: 'row', gap: '12px', alignItems: 'center' }}>
+              <View style={{ flex: 1, backgroundColor: '#f5f5f5', borderRadius: '24px', padding: '12px 16px' }}>
+                <Input
+                  style={{ width: '100%', fontSize: '14px' }}
+                  placeholder="输入你想问的问题..."
+                  value={aiInput}
+                  onInput={(e) => setAiInput(e.detail.value)}
+                />
+              </View>
+              <View
+                style={{
+                  backgroundColor: '#10b981',
+                  borderRadius: '24px',
+                  padding: '12px 16px',
+                  display: 'flex',
+                  alignItems: 'center'
+                }}
+                onClick={handleSendAI}
+              >
+                <Text style={{ color: '#ffffff', fontSize: '14px', fontWeight: '500' }}>发送</Text>
+              </View>
+            </View>
+
+            {/* 底部提示 */}
+            <Text style={{ fontSize: '12px', color: '#9ca3af', marginTop: '16px', textAlign: 'center' }}>
+              点击外部区域关闭对话窗口
             </Text>
           </View>
         </View>
