@@ -223,12 +223,14 @@ const GoalsPage: FC = () => {
     return Math.min(Math.round((goal.completedDays / goal.targetDays) * 100), 100)
   }
 
-  // 获取成长阶段描述
+  // 获取果树成长阶段描述（7个阶段）
   const getGrowthStageDesc = (percent: number) => {
-    if (percent === 100) return '已结果！果实已存入藏品柜'
-    if (percent >= 75) return '花开绽放，即将结果'
-    if (percent >= 50) return '枝叶繁茂，孕育花苞'
-    if (percent >= 25) return '破土而出，嫩芽初生'
+    if (percent === 100) return '已成熟！果实已存入藏品柜'
+    if (percent >= 81) return '青涩果实，等待成熟'
+    if (percent >= 61) return '满树繁花，即将结果'
+    if (percent >= 41) return '枝繁叶茂，已成大树'
+    if (percent >= 21) return '小树苗长高，茁壮成长'
+    if (percent >= 1) return '破土而出，嫩芽初生'
     return '种子埋土，等待发芽'
   }
 

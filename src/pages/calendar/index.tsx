@@ -158,26 +158,41 @@ const CalendarPage: FC = () => {
 
   const { totalCompleted, maxStreak, checkedToday } = getTotalStats()
 
-  // 根据进度计算植物 emoji
-  const getPlantEmoji = (completedDays: number, targetDays: number) => {
-    const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
-    if (progress === 0) return '🌰' // 种子
-    if (progress <= 25) return '🌱' // 嫩芽
-    if (progress <= 50) return '🌿' // 小苗
-    if (progress <= 75) return '🌸' // 开花
-    if (progress < 100) return '🍏' // 青涩果实
-    return '🍎' // 已完成
+  // 根据种子类型获取成熟果实 emoji
+  const getFruitEmoji = (seedType: string) => {
+    const fruitMap: Record<string, string> = {
+      apple: '🍎',
+      orange: '🍊',
+      lemon: '🍋',
+      grape: '🍇',
+      peach: '🍑',
+      strawberry: '🍓'
+    }
+    return fruitMap[seedType] || '🍎'
   }
 
-  // 根据进度获取状态文案
+  // 根据进度计算果树 emoji（7个阶段）
+  const getTreeEmoji = (completedDays: number, targetDays: number, seedType?: string) => {
+    const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
+    if (progress === 0) return '🌰' // 种子
+    if (progress <= 20) return '🌱' // 发芽
+    if (progress <= 40) return '🌿' // 小树苗
+    if (progress <= 60) return '🌳' // 大树
+    if (progress <= 80) return '🌸' // 开花
+    if (progress < 100) return '🍏' // 结果（青涩果实）
+    return getFruitEmoji(seedType || 'apple') // 成熟
+  }
+
+  // 根据进度获取状态文案（7个阶段）
   const getStatusText = (completedDays: number, targetDays: number) => {
     const progress = targetDays > 0 ? (completedDays / targetDays) * 100 : 0
-    if (progress === 0) return '刚刚种下，等你来浇水 🌱'
-    if (progress <= 25) return '小芽破土而出，继续加油 💪'
-    if (progress <= 50) return '正在茁壮成长，坚持住 🌿'
-    if (progress <= 75) return '就要开花啦，好期待 🌸'
-    if (progress < 100) return '果实正在成熟，再等等 🍏'
-    return '已经成熟啦，去收获吧 🍎'
+    if (progress === 0) return '一颗种子正在土里睡觉，等你去唤醒它 🌰'
+    if (progress <= 20) return '小芽破土而出，生命真神奇 🌱'
+    if (progress <= 40) return '正在努力长大，每天长高一点点 🌿'
+    if (progress <= 60) return '已经是一棵大树了，继续守护它 🌳'
+    if (progress <= 80) return '满树繁花，好美啊 🌸'
+    if (progress < 100) return '青涩的果实，再等等就甜了 🍏'
+    return '果实熟了！快来收获吧 🎉'
   }
 
   // 点击植物，显示进度卡片
@@ -405,7 +420,7 @@ const CalendarPage: FC = () => {
                             animation: isAnimating ? 'grow-bounce 0.5s ease-out' : 'none'
                           }}
                         >
-                          {getPlantEmoji(goal.completedDays, goal.targetDays)}
+                          {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
                         </Text>
                         {/* 闪光粒子 */}
                         {isAnimating && particles.map((p) => (
@@ -484,7 +499,7 @@ const CalendarPage: FC = () => {
                               animation: isAnimating ? 'grow-bounce 0.5s ease-out' : 'none'
                             }}
                           >
-                            {getPlantEmoji(goal.completedDays, goal.targetDays)}
+                            {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
                           </Text>
                           {/* 闪光粒子 */}
                           {isAnimating && particles.map((p) => (
@@ -955,10 +970,10 @@ const CalendarPage: FC = () => {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            {/* 植物 emoji */}
+            {/* 果树 emoji */}
             <View className="flex justify-center mb-4">
               <Text className="text-5xl">
-                {getPlantEmoji(selectedGoal.completedDays, selectedGoal.targetDays)}
+                {getTreeEmoji(selectedGoal.completedDays, selectedGoal.targetDays, selectedGoal.seedType)}
               </Text>
             </View>
 
