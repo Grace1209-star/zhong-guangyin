@@ -88,6 +88,60 @@ const CalendarPage: FC = () => {
     }
   }
 
+  // 静默自动收获（防止果园拥挤）
+  const autoHarvestMatureTrees = async () => {
+    // 找出所有成熟的果树（progress >= 100%）
+    const matureGoals = goals.filter(g => {
+      const progress = g.completedDays / g.targetDays * 100
+      return progress >= 100 && g.status !== 'completed'
+    })
+
+    // 如果成熟果树超过3棵，自动收获最后那棵（最老的）
+    if (matureGoals.length > 3) {
+      // 按创建时间排序，取最后（最早创建的）
+      const toAutoHarvest = matureGoals[matureGoals.length - 1]
+
+      try {
+        // 静默更新目标状态为已完成
+        await Network.request({
+          url: `/api/goals/${toAutoHarvest.id}`,
+          method: 'PUT',
+          data: {
+            status: 'completed',
+            completedAt: new Date().toISOString().split('T')[0]
+          }
+        })
+
+        // 存入果实藏品柜
+        await Network.request({
+          url: '/api/fruits',
+          method: 'POST',
+          data: {
+            goalId: toAutoHarvest.id,
+            goalName: toAutoHarvest.name,
+            seedType: toAutoHarvest.seedType || 'apple',
+            targetDays: toAutoHarvest.targetDays,
+            completedDays: toAutoHarvest.completedDays,
+            harvestedAt: new Date().toISOString().split('T')[0]
+          }
+        })
+
+        // 显示轻提示
+        const fruitEmoji = getFruitEmoji(toAutoHarvest.seedType || 'apple')
+        Taro.showToast({
+          title: `有一棵果树已经自动收入藏品柜啦 ${fruitEmoji}`,
+          icon: 'none',
+          duration: 3000
+        })
+
+        // 刷新数据
+        loadData()
+      } catch (error) {
+        console.error('自动收获失败:', error)
+      }
+    }
+  }
+
   const handleCheckIn = async (goal: Goal) => {
     try {
       // 触发浇水动画
@@ -109,11 +163,13 @@ const CalendarPage: FC = () => {
         // 触发生长动画
         triggerGrowthAnimation(goal.id)
         
-        // 动画持续 2 秒后刷新数据
+        // 动画持续 2 秒后刷新数据，并检查是否需要自动收获
         setTimeout(() => {
           setShowWaterAnimation(false)
           setWateringGoalId(null)
           loadData()
+          // 检查是否需要自动收获成熟果树
+          autoHarvestMatureTrees()
         }, 2000)
       }
     } catch (error) {
