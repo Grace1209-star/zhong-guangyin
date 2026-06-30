@@ -46,6 +46,8 @@ const CalendarPage: FC = () => {
   const [showGoalModal, setShowGoalModal] = useState(false)
   const [animatingGoalId, setAnimatingGoalId] = useState<number | null>(null)
   const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number }>>([])
+  const [showHarvestAnimation, setShowHarvestAnimation] = useState(false)
+  const [harvestComplete, setHarvestComplete] = useState(false)
 
   useLoad(() => {
     console.log('日历页面加载')
@@ -221,6 +223,67 @@ const CalendarPage: FC = () => {
     
     handleCloseModal()
     await handleCheckIn(selectedGoal)
+  }
+
+  // 收获成熟果实
+  const handleHarvest = async () => {
+    if (!selectedGoal) return
+
+    // 显示收获动画
+    setShowHarvestAnimation(true)
+    setHarvestComplete(false)
+
+    // 动画第一阶段：水果掉落（1秒）
+    await new Promise(resolve => setTimeout(resolve, 1000))
+    setHarvestComplete(true)
+
+    // 动画第二阶段：显示成功（1.5秒）
+    await new Promise(resolve => setTimeout(resolve, 1500))
+
+    // 更新目标状态为已完成
+    try {
+      await Network.request({
+        url: `/api/goals/${selectedGoal.id}`,
+        method: 'PUT',
+        data: {
+          status: 'completed',
+          completedAt: new Date().toISOString().split('T')[0]
+        }
+      })
+
+      // 存入果实藏品柜（调用后端接口）
+      await Network.request({
+        url: '/api/fruits',
+        method: 'POST',
+        data: {
+          goalId: selectedGoal.id,
+          goalName: selectedGoal.name,
+          seedType: selectedGoal.seedType || 'apple',
+          targetDays: selectedGoal.targetDays,
+          completedDays: selectedGoal.completedDays,
+          harvestedAt: new Date().toISOString().split('T')[0]
+        }
+      })
+
+      // 关闭动画和弹窗
+      setShowHarvestAnimation(false)
+      setShowGoalModal(false)
+      setSelectedGoal(null)
+
+      // 提示用户去藏品柜查看
+      Taro.showToast({
+        title: '果实已存入藏品柜 🎉',
+        icon: 'success',
+        duration: 2000
+      })
+
+      // 刷新数据
+      loadData()
+    } catch (error) {
+      console.error('收获失败:', error)
+      setShowHarvestAnimation(false)
+      Taro.showToast({ title: '收获失败，请重试', icon: 'error' })
+    }
   }
 
   // 检查该目标今天是否已打卡
@@ -1146,22 +1209,79 @@ const CalendarPage: FC = () => {
             </View>
 
             {/* 按钮 */}
-            <View className="flex justify-center">
-              {isGoalCheckedToday(selectedGoal.id) ? (
-                <View
-                  className="flex items-center gap-2 bg-emerald-100 px-6 py-3 rounded-full"
-                >
-                  <Check size={20} color="#10b981" />
-                  <Text className="text-emerald-600 font-medium">今天已浇水 ✅</Text>
-                </View>
-              ) : (
-                <Button
-                  className="bg-emerald-500 text-white rounded-full px-6 py-3"
-                  onClick={handleWaterFromModal}
-                >
-                  去浇水 💧
-                </Button>
-              )}
+            <View className="flex flex-col items-center gap-3">
+              {(() => {
+                const progress = selectedGoal.targetDays > 0
+                  ? (selectedGoal.completedDays / selectedGoal.targetDays) * 100
+                  : 0
+                
+                // 成熟果实 - 显示收获按钮
+                if (progress >= 100) {
+                  const fruitEmoji = getFruitEmoji(selectedGoal.seedType || 'apple')
+                  return (
+                    <>
+                      {/* 成长历程 */}
+                      <View className="flex flex-row items-center justify-center gap-1 mb-2 px-2">
+                        <Text className="text-xs text-slate-400">成长历程:</Text>
+                        <Text className="text-lg">🌰</Text>
+                        <Text className="text-xs text-slate-300">→</Text>
+                        <Text className="text-lg">🌱</Text>
+                        <Text className="text-xs text-slate-300">→</Text>
+                        <Text className="text-lg">🌿</Text>
+                        <Text className="text-xs text-slate-300">→</Text>
+                        <Text className="text-lg">🌳</Text>
+                        <Text className="text-xs text-slate-300">→</Text>
+                        <Text className="text-lg">🌸</Text>
+                        <Text className="text-xs text-slate-300">→</Text>
+                        <Text className="text-lg">🍏</Text>
+                        <Text className="text-xs text-slate-300">→</Text>
+                        <Text className="text-lg">{fruitEmoji}</Text>
+                      </View>
+                      
+                      {/* 收获文案 */}
+                      <View className="text-center mb-3 px-2">
+                        <Text className="text-sm text-slate-600">
+                          你的「{selectedGoal.name}」已经成熟了！{'\n'}
+                          这是你坚持了 {selectedGoal.completedDays} 天的成果 🎉
+                        </Text>
+                      </View>
+                      
+                      {/* 主按钮 - 收获 */}
+                      <Button
+                        className="bg-orange-400 text-white rounded-full px-8 py-3 w-full"
+                        onClick={handleHarvest}
+                      >
+                        立即收获 {fruitEmoji}
+                      </Button>
+                      
+                      {/* 次按钮 */}
+                      <Text
+                        className="text-xs text-slate-400 underline"
+                        onClick={handleCloseModal}
+                      >
+                        再让它长两天
+                      </Text>
+                    </>
+                  )
+                }
+                
+                // 未成熟 - 显示浇水按钮
+                return isGoalCheckedToday(selectedGoal.id) ? (
+                  <View
+                    className="flex items-center gap-2 bg-emerald-100 px-6 py-3 rounded-full"
+                  >
+                    <Check size={20} color="#10b981" />
+                    <Text className="text-emerald-600 font-medium">今天已浇水 ✅</Text>
+                  </View>
+                ) : (
+                  <Button
+                    className="bg-emerald-500 text-white rounded-full px-6 py-3"
+                    onClick={handleWaterFromModal}
+                  >
+                    去浇水 💧
+                  </Button>
+                )
+              })()}
             </View>
 
             {/* 关闭提示 */}
@@ -1169,6 +1289,144 @@ const CalendarPage: FC = () => {
               <Text className="text-xs text-slate-400">点击外部关闭</Text>
             </View>
           </View>
+        </View>
+      )}
+
+      {/* 全屏收获动画 */}
+      {showHarvestAnimation && selectedGoal && (
+        <View
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(255, 248, 225, 0.95)', // 暖黄色背景
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 300
+          }}
+        >
+          {/* 背景装饰 */}
+          <View
+            style={{
+              position: 'absolute',
+              top: 0,
+              left: 0,
+              right: 0,
+              bottom: 0,
+              overflow: 'hidden'
+            }}
+          >
+            {/* 飘落的星光 */}
+            {[0, 1, 2, 3, 4].map(i => (
+              <Text
+                key={i}
+                style={{
+                  position: 'absolute',
+                  left: `${10 + i * 18}%`,
+                  top: '-20px',
+                  fontSize: '20px',
+                  animation: `harvest-sparkle ${2 + i * 0.3}s ease-in-out infinite`,
+                  animationDelay: `${i * 0.2}s`,
+                  opacity: 0.8
+                }}
+              >
+                ✨
+              </Text>
+            ))}
+          </View>
+
+          {/* 树和水果动画区域 */}
+          <View
+            style={{
+              position: 'relative',
+              height: '200px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
+          >
+            {/* 树 */}
+            <Text
+              style={{
+                fontSize: '80px',
+                animation: 'tree-shake 0.5s ease-in-out',
+                transform: harvestComplete ? 'scale(0.9)' : 'scale(1)'
+              }}
+            >
+              🌳
+            </Text>
+
+            {/* 掉落的果实 */}
+            <Text
+              style={{
+                position: 'absolute',
+                fontSize: '40px',
+                top: harvestComplete ? '140px' : '30px',
+                animation: 'fruit-fall 1s ease-in forwards',
+                opacity: harvestComplete ? 1 : 0
+              }}
+            >
+              {getFruitEmoji(selectedGoal.seedType || 'apple')}
+            </Text>
+          </View>
+
+          {/* 果篮 */}
+          <View
+            style={{
+              marginTop: '20px',
+              opacity: harvestComplete ? 1 : 0,
+              animation: harvestComplete ? 'basket-appear 0.5s ease-out forwards' : 'none'
+            }}
+          >
+            <Text style={{ fontSize: '60px' }}>🧺</Text>
+            {harvestComplete && (
+              <Text
+                style={{
+                  position: 'absolute',
+                  top: '15px',
+                  left: '50%',
+                  transform: 'translateX(-50%)',
+                  fontSize: '30px'
+                }}
+              >
+                {getFruitEmoji(selectedGoal.seedType || 'apple')}
+              </Text>
+            )}
+          </View>
+
+          {/* 成功文字 */}
+          {harvestComplete && (
+            <View
+              style={{
+                marginTop: '30px',
+                textAlign: 'center',
+                animation: 'success-appear 0.5s ease-out forwards'
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: '28px',
+                  fontWeight: 'bold',
+                  color: '#FF8C00'
+                }}
+              >
+                🎉 收获成功！
+              </Text>
+              <Text
+                style={{
+                  fontSize: '16px',
+                  color: '#666',
+                  marginTop: '10px'
+                }}
+              >
+                果实已存入藏品柜
+              </Text>
+            </View>
+          )}
         </View>
       )}
     </View>

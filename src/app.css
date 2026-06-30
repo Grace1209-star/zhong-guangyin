@@ -238,3 +238,77 @@ image {
     transform: translateY(30px) rotate(30deg);
   }
 }
+
+/* 收获动画 - 星光飘落 */
+@keyframes harvest-sparkle {
+  0% {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  20% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.8;
+    transform: translateY(80vh);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(100vh);
+  }
+}
+
+/* 收获动画 - 树摇晃 */
+@keyframes tree-shake {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-5deg);
+  }
+  75% {
+    transform: rotate(5deg);
+  }
+}
+
+/* 收获动画 - 果实掉落 */
+@keyframes fruit-fall {
+  0% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  60% {
+    transform: translateY(100px);
+  }
+  80% {
+    transform: translateY(110px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(140px);
+  }
+}
+
+/* 收获动画 - 果篮出现 */
+@keyframes basket-appear {
+  0% {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+/* 收获动画 - 成功文字出现 */
+@keyframes success-appear {
+  0% {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
