@@ -176,7 +176,7 @@ const StatsPage: FC = () => {
         </Card>
       </View>
 
-      {/* 目标概况 */}
+      {/* 果树概况 */}
       <Card className="mb-4">
         <CardHeader className="pb-2">
           <CardTitle className="text-lg">目标概况</CardTitle>

@@ -52,7 +52,7 @@ const CalendarPage: FC = () => {
   const [showFirstHarvestGuide, setShowFirstHarvestGuide] = useState(false) // 首次收获引导弹窗
 
   useLoad(() => {
-    console.log('日历页面加载')
+    console.log('果园页面加载')
   })
 
   useDidShow(() => {
@@ -1350,7 +1350,7 @@ const CalendarPage: FC = () => {
         </View>
       )}
 
-      {/* 目标进度卡片弹窗 */}
+      {/* 果树进度卡片弹窗 */}
       {showGoalModal && selectedGoal && (
         <View
           style={{

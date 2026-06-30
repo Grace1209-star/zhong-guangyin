@@ -10,7 +10,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#f8fafc',
-    navigationBarTitleText: '自律养成',
+    navigationBarTitleText: '果园日记',
     navigationBarTextStyle: 'black'
   },
   tabBar: {
@@ -21,7 +21,7 @@ export default defineAppConfig({
     list: [
       {
         pagePath: 'pages/calendar/index',
-        text: '日历',
+        text: '果园',
         iconPath: './assets/tabbar/calendar.png',
         selectedIconPath: './assets/tabbar/calendar-active.png'
       },
@@ -39,13 +39,13 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/stats/index',
-        text: '统计',
+        text: '成长',
         iconPath: './assets/tabbar/chart-bar-big.png',
         selectedIconPath: './assets/tabbar/chart-bar-big-active.png'
       },
       {
         pagePath: 'pages/fruits/index',
-        text: '果实',
+        text: '藏品',
         iconPath: './assets/tabbar/trophy.png',
         selectedIconPath: './assets/tabbar/trophy-active.png'
       }
