@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Skeleton } from '@/components/ui/skeleton'
-import { toast } from '@/components/ui/toast'
+
 import { Check } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import GreetingHeader from '@/components/greeting-header'
@@ -53,11 +53,10 @@ const CalendarPage: FC = () => {
   const [checkIns, setCheckIns] = useState<CheckInRecord[]>([])
   const [goals, setGoals] = useState<Goal[]>([])
   const [loading, setLoading] = useState(true)
-  const [wateringGoalId, setWateringGoalId] = useState<number | null>(null)
-  const [showWaterAnimation, setShowWaterAnimation] = useState(false)
   const [selectedGoal, setSelectedGoal] = useState<Goal | null>(null)
   const [showGoalModal, setShowGoalModal] = useState(false)
   const [animatingGoalId, setAnimatingGoalId] = useState<number | null>(null)
+  const [justCheckedGoalIds, setJustCheckedGoalIds] = useState<Set<number>>(new Set()) // 今日刚打卡的目标
   const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number }>>([])
   const [showHarvestAnimation, setShowHarvestAnimation] = useState(false)
   const [harvestPhase, setHarvestPhase] = useState(0) // 0:初始, 1:蒙层, 2:掉落, 3:闪烁, 4:成功, 5:按钮
@@ -124,26 +123,6 @@ const CalendarPage: FC = () => {
     } finally {
       setLoading(false)
     }
-  }
-
-  // 打卡成功随机治愈语库（10条）
-  const checkInMessages = [
-    "今天的阳光已收到 ☀️",
-    "又长大了一点点 🌱",
-    "坚持的你真好看 ✨",
-    "今天的你也辛苦了 🌻",
-    "小树在偷偷长高呢 🌿",
-    "每一份坚持都算数 💪",
-    "你在发光，你知道吗 🌟",
-    "今天的你很棒，明天继续 🌸",
-    "小果园又多了一滴水 💧",
-    "离果实又近了一步 🍎"
-  ]
-
-  // 获取随机治愈语
-  const getRandomMessage = () => {
-    const index = Math.floor(Math.random() * checkInMessages.length)
-    return checkInMessages[index]
   }
 
   // 断签安慰语库（3条）
@@ -215,10 +194,6 @@ const CalendarPage: FC = () => {
 
   const handleCheckIn = async (goal: Goal) => {
     try {
-      // 触发浇水动画
-      setWateringGoalId(goal.id)
-      setShowWaterAnimation(true)
-      
       const todayStr = new Date().toISOString().split('T')[0]
       const res = await Network.request({
         url: '/api/checkins',
@@ -231,16 +206,14 @@ const CalendarPage: FC = () => {
       console.log('打卡结果:', res.data)
       
       if (res.data?.code === 200) {
-        // 显示随机治愈语（1.5秒）
-        toast(getRandomMessage(), { duration: 1500 })
+        // 添加到刚打卡列表，触发按钮状态变化
+        setJustCheckedGoalIds(prev => new Set([...prev, goal.id]))
         
-        // 触发生长动画
+        // 触发植物长高动画
         triggerGrowthAnimation(goal.id)
         
-        // 动画持续 2 秒后刷新数据，并检查是否需要自动收获
+        // 动画持续 0.4 秒后刷新数据，并检查是否需要自动收获
         setTimeout(() => {
-          setShowWaterAnimation(false)
-          setWateringGoalId(null)
           loadData()
           // 检查是否需要自动收获成熟果树
           autoHarvestMatureTrees()
@@ -273,12 +246,10 @@ const CalendarPage: FC = () => {
               setShowEasterEggModal(true)
             }
           }
-        }, 2000)
+        }, 400)
       }
     } catch (error) {
       console.error('打卡失败:', error)
-      setShowWaterAnimation(false)
-      setWateringGoalId(null)
     }
   }
 
@@ -326,11 +297,11 @@ const CalendarPage: FC = () => {
     }))
     setParticles(newParticles)
     
-    // 动画结束后清除状态
+    // 动画结束后清除状态（0.4秒）
     setTimeout(() => {
       setAnimatingGoalId(null)
       setParticles([])
-    }, 800)
+    }, 400)
   }
 
   // 获取已打卡日期列表（用于日历绿叶标记）
@@ -1335,15 +1306,18 @@ const CalendarPage: FC = () => {
                       key={goal.id}
                       className="bg-gradient-to-r from-emerald-50 to-slate-50 rounded-xl p-4"
                     >
-                      {/* 植物展示 */}
+                      {/* 植物展示 - 添加生长动画 */}
                       <View className="flex items-center justify-between mb-3">
-                        <View className="flex-1">
+                        <View 
+                          className={`flex-1 transition-transform duration-400 ${animatingGoalId === goal.id ? 'animate-grow' : ''}`}
+                          style={animatingGoalId === goal.id ? { transform: 'scale(1.15)' } : {}}
+                        >
                           <PlantGrowth 
                             seedType={goal.seedType || 'apple'}
                             completedDays={goal.completedDays}
                             targetDays={goal.targetDays}
                             streakDays={goal.streakDays}
-                            isWatering={wateringGoalId === goal.id}
+                            isWatering={animatingGoalId === goal.id}
                           />
                         </View>
                       </View>
@@ -1357,20 +1331,40 @@ const CalendarPage: FC = () => {
                           <Text className="text-slate-800 font-medium">{goal.name}</Text>
                         </View>
                         
-                        {isCheckedToday ? (
-                          <View className="flex items-center gap-1 bg-emerald-100 px-3 py-1 rounded-full">
-                            <Check size={16} color="#10b981" />
-                            <Text className="text-emerald-600 text-sm">今天已长大 ✨</Text>
-                          </View>
-                        ) : (
-                          <Button
-                            size="sm"
-                            className="bg-orange-400 text-white rounded-full px-4"
-                            onClick={() => handleCheckIn(goal)}
-                          >
-                            <Text>今天也要长大哦 🌱</Text>
-                          </Button>
-                        )}
+                        {/* 检查是否刚打卡 */}
+                        {(() => {
+                          const justChecked = justCheckedGoalIds.has(goal.id)
+                          const activeGoals = goals.filter(g => g.status !== 'completed')
+                          const allCheckedToday = activeGoals.every(g => 
+                            justCheckedGoalIds.has(g.id) || checkIns.some(r => r.date === new Date().toISOString().split('T')[0] && r.goalId === g.id)
+                          )
+                          
+                          if (isCheckedToday || justChecked) {
+                            // 已打卡状态
+                            return (
+                              <View 
+                                className={`flex items-center gap-1 px-3 py-1 rounded-full ${allCheckedToday && activeGoals.length > 1 ? 'bg-emerald-200' : 'bg-slate-200'}`}
+                                style={{ opacity: 0.8 }}
+                              >
+                                <Check size={16} color="#10b981" />
+                                <Text className="text-emerald-700 text-sm">
+                                  {allCheckedToday && activeGoals.length > 1 ? '今天已经长大啦 ✨' : '✅ 今日已浇水'}
+                                </Text>
+                              </View>
+                            )
+                          } else {
+                            // 未打卡状态
+                            return (
+                              <Button
+                                size="sm"
+                                className="bg-orange-400 text-white rounded-full px-4"
+                                onClick={() => handleCheckIn(goal)}
+                              >
+                                <Text>今天照顾小树 🌱</Text>
+                              </Button>
+                            )
+                          }
+                        })()}
                       </View>
                       
                       {/* 完成提示 */}
@@ -1446,28 +1440,7 @@ const CalendarPage: FC = () => {
         </CardContent>
       </Card>
 
-      {/* 浇水动画遮罩 */}
-      {showWaterAnimation && (
-        <View style={{
-          position: 'fixed', top: 0, left: 0, right: 0, bottom: 0,
-          backgroundColor: 'rgba(0,0,0,0.5)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 100
-        }}
-        >
-          <View className="bg-white rounded-2xl p-8 flex flex-col items-center">
-            <View className="animate-bounce">
-              <Text className="text-6xl animate-pulse">💧</Text>
-            </View>
-            <Text className="text-2xl mt-4 font-semibold text-emerald-600">浇水成功！</Text>
-            <Text className="text-slate-500 mt-2">你的植物正在成长...</Text>
-            <View className="mt-4 flex gap-2">
-              <Text className="text-2xl animate-pulse">🌱</Text>
-              <Text className="text-2xl">→</Text>
-              <Text className="text-2xl animate-pulse">🌿</Text>
-            </View>
-          </View>
-        </View>
-      )}
+
 
       {/* 果树进度卡片弹窗 */}
       {showGoalModal && selectedGoal && (
