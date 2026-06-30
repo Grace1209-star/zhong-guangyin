@@ -1135,14 +1135,11 @@ const GoalsPage: FC = () => {
             return (
               <Card key={goal.id} className="overflow-hidden">
                 <CardContent className="p-4">
-                  <View className="flex items-center gap-4 mb-4">
-                    <View className="flex-1">
-                      <PlantGrowth
-                        seedType={goal.seedType || 'apple'}
-                        completedDays={goal.completedDays}
-                        targetDays={goal.targetDays}
-                        streakDays={goal.streakDays}
-                      />
+                  {/* 顶部：目标名称和操作按钮 */}
+                  <View className="flex items-center justify-between mb-3">
+                    <View className="flex items-center gap-2">
+                      <Badge variant="outline" className="text-xs">{goal.category}</Badge>
+                      <Text className="text-slate-800 font-medium">{goal.name}</Text>
                     </View>
                     <View className="flex gap-2">
                       <Button size="sm" variant="ghost" onClick={() => handleEdit(goal)}>
@@ -1154,9 +1151,14 @@ const GoalsPage: FC = () => {
                     </View>
                   </View>
                   
-                  <View className="flex items-center gap-2 mb-2">
-                    <Badge variant="outline" className="text-xs">{goal.category}</Badge>
-                    <Text className="text-slate-800 font-medium">{goal.name}</Text>
+                  {/* 中间：植物生长展示区域（独立展示，不被挤压） */}
+                  <View className="flex justify-center mb-4 py-2">
+                    <PlantGrowth
+                      seedType={goal.seedType || 'apple'}
+                      completedDays={goal.completedDays}
+                      targetDays={goal.targetDays}
+                      streakDays={goal.streakDays}
+                    />
                   </View>
                   
                   <View className="mb-3">
