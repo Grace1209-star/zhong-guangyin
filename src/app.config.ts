@@ -1,5 +1,6 @@
 export default defineAppConfig({
   pages: [
+    'pages/intro/index',
     'pages/calendar/index',
     'pages/goals/index',
     'pages/ai/index',
