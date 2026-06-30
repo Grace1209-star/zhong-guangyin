@@ -12,189 +12,24 @@ import { Plus, Pencil, Trash2, Target, Sun, Sprout, Sparkles, Send, Lock, Key, B
 import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
 
-// ==================== 种子图鉴系统 ====================
-
-// 种子类型定义
-interface SeedType {
-  type: string
-  name: string
-  emoji: string
-  rarity: 'basic' | 'advanced' | 'rare' | 'legendary' | 'easter'
-  unlockCondition: string
-  description: string
-}
-
-// 基础种子（默认解锁）
-const BASIC_SEEDS: SeedType[] = [
-  { type: 'apple', name: '苹果', emoji: '🍎', rarity: 'basic', unlockCondition: '默认解锁', description: '最常见的水果，适合初学者' },
-  { type: 'orange', name: '橙子', emoji: '🍊', rarity: 'basic', unlockCondition: '默认解锁', description: '阳光的味道，给你温暖力量' },
-  { type: 'lemon', name: '柠檬', emoji: '🍋', rarity: 'basic', unlockCondition: '默认解锁', description: '酸酸甜甜，清新每一天' }
-]
-
-// 进阶种子（收获后解锁）
-const ADVANCED_SEEDS: SeedType[] = [
-  { type: 'grape', name: '葡萄', emoji: '🍇', rarity: 'advanced', unlockCondition: '首次收获果实', description: '一颗颗晶莹剔透，串起你的坚持' },
-  { type: 'peach', name: '桃子', emoji: '🍑', rarity: 'advanced', unlockCondition: '收获3颗果实', description: '粉嫩可爱，温柔治愈' },
-  { type: 'strawberry', name: '草莓', emoji: '🍓', rarity: 'advanced', unlockCondition: '收获5颗果实', description: '甜蜜小巧，点缀生活' }
-]
-
-// 稀有种子（连续打卡解锁）
-const RARE_SEEDS: SeedType[] = [
-  { type: 'watermelon', name: '西瓜', emoji: '🍉', rarity: 'rare', unlockCondition: '连续打卡21天', description: '夏日的清凉，大块满足' },
-  { type: 'cherry', name: '樱桃', emoji: '🍒', rarity: 'rare', unlockCondition: '连续打卡30天', description: '小巧玲珑，珍贵可爱' },
-  { type: 'banana', name: '香蕉', emoji: '🍌', rarity: 'rare', unlockCondition: '累计打卡50天', description: '弯弯的微笑，能量满满' }
-]
-
-// 传说种子（特殊成就解锁）
-const LEGENDARY_SEEDS: SeedType[] = [
-  { type: 'pineapple', name: '菠萝', emoji: '🍍', rarity: 'legendary', unlockCondition: '完成10个目标', description: '外表坚强，内心甜蜜' },
-  { type: 'coconut', name: '椰子', emoji: '🥥', rarity: 'legendary', unlockCondition: '累计打卡100天', description: '热带风情，清凉解渴' }
-]
-
-// 彩蛋种子（特殊方式解锁）
-const EASTER_SEEDS: SeedType[] = [
-  { type: 'star', name: '星星果', emoji: '⭐', rarity: 'easter', unlockCondition: '连续打卡100天', description: '闪亮的奇迹，象征荣耀' },
-  { type: 'rainbow', name: '彩虹果', emoji: '🌈', rarity: 'easter', unlockCondition: '完成21天目标×5', description: '七彩梦幻，极致收藏' }
-]
-
-// 所有种子列表
-const ALL_SEEDS: SeedType[] = [...BASIC_SEEDS, ...ADVANCED_SEEDS, ...RARE_SEEDS, ...LEGENDARY_SEEDS, ...EASTER_SEEDS]
-
-// 播种时可选择的种子（基础+进阶，共6种）
-const PLANTABLE_SEEDS: SeedType[] = [...BASIC_SEEDS, ...ADVANCED_SEEDS]
-
-// 稀有度颜色映射
-const RARITY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  basic: { bg: 'bg-slate-100', text: 'text-slate-600', border: 'border-slate-200' },
-  advanced: { bg: 'bg-emerald-50', text: 'text-emerald-600', border: 'border-emerald-200' },
-  rare: { bg: 'bg-blue-50', text: 'text-blue-600', border: 'border-blue-200' },
-  legendary: { bg: 'bg-amber-50', text: 'text-amber-600', border: 'border-amber-200' },
-  easter: { bg: 'bg-purple-50', text: 'text-purple-600', border: 'border-purple-200' }
-}
-
-// 稀有度标签
-const RARITY_LABELS: Record<string, string> = {
-  basic: '基础',
-  advanced: '进阶',
-  rare: '稀有',
-  legendary: '传说',
-  easter: '彩蛋'
-}
-
-// ==================== 解锁状态管理 ====================
-
-interface UnlockState {
-  unlockedSeeds: string[]  // 已解锁的种子类型列表
-  totalHarvests: number    // 累计收获果实数量
-  maxContinuousDays: number // 历史最高连续天数
-  totalCheckInDays: number  // 累计打卡天数
-  completedGoals: number    // 完成的目标数量
-  easterEggSeeds: string[]  // 已获得的彩蛋种子列表
-}
-
-// 本地存储key
-const UNLOCK_STORAGE_KEY = 'seed_unlock_state'
-
-// 默认解锁状态
-const DEFAULT_UNLOCK_STATE: UnlockState = {
-  unlockedSeeds: ['apple', 'orange', 'lemon'], // 基础种子默认解锁
-  totalHarvests: 0,
-  maxContinuousDays: 0,
-  totalCheckInDays: 0,
-  completedGoals: 0,
-  easterEggSeeds: []
-}
-
-// 获取解锁状态
-const getUnlockState = (): UnlockState => {
-  try {
-    const stored = Taro.getStorageSync(UNLOCK_STORAGE_KEY)
-    if (stored) {
-      return { ...DEFAULT_UNLOCK_STATE, ...stored }
-    }
-    return DEFAULT_UNLOCK_STATE
-  } catch (error) {
-    console.error('[解锁状态] 读取失败:', error)
-    return DEFAULT_UNLOCK_STATE
-  }
-}
-
-// 保存解锁状态
-const saveUnlockState = (state: UnlockState) => {
-  try {
-    Taro.setStorageSync(UNLOCK_STORAGE_KEY, state)
-    console.log('[解锁状态] 保存成功:', state)
-  } catch (error) {
-    console.error('[解锁状态] 保存失败:', error)
-  }
-}
-
-// 检查种子是否解锁
-const isSeedUnlocked = (seedType: string, state: UnlockState): boolean => {
-  return state.unlockedSeeds.includes(seedType) || state.easterEggSeeds.includes(seedType)
-}
-
-// 检查种子解锁条件
-const checkUnlockCondition = (seed: SeedType, state: UnlockState): { canUnlock: boolean; progress: string } => {
-  const condition = seed.unlockCondition
-  
-  if (condition === '默认解锁') {
-    return { canUnlock: true, progress: '已解锁' }
-  }
-  
-  if (condition.includes('首次收获')) {
-    return { 
-      canUnlock: state.totalHarvests >= 1, 
-      progress: `${state.totalHarvests}/1 次收获` 
-    }
-  }
-  
-  if (condition.includes('收获') && condition.includes('颗果实')) {
-    const match = condition.match(/收获(\d+)颗果实/)
-    const required = match ? parseInt(match[1]) : 0
-    return { 
-      canUnlock: state.totalHarvests >= required, 
-      progress: `${state.totalHarvests}/${required} 次收获` 
-    }
-  }
-  
-  if (condition.includes('连续打卡')) {
-    const match = condition.match(/连续打卡(\d+)天/)
-    const required = match ? parseInt(match[1]) : 0
-    return { 
-      canUnlock: state.maxContinuousDays >= required, 
-      progress: `${state.maxContinuousDays}/${required} 天连续` 
-    }
-  }
-  
-  if (condition.includes('累计打卡')) {
-    const match = condition.match(/累计打卡(\d+)天/)
-    const required = match ? parseInt(match[1]) : 0
-    return { 
-      canUnlock: state.totalCheckInDays >= required, 
-      progress: `${state.totalCheckInDays}/${required} 天累计` 
-    }
-  }
-  
-  if (condition.includes('完成') && condition.includes('个目标')) {
-    const match = condition.match(/完成(\d+)个目标/)
-    const required = match ? parseInt(match[1]) : 0
-    return { 
-      canUnlock: state.completedGoals >= required, 
-      progress: `${state.completedGoals}/${required} 个目标` 
-    }
-  }
-  
-  // 彩蛋种子特殊条件
-  if (condition.includes('完成21天目标×5')) {
-    return { 
-      canUnlock: state.completedGoals >= 5 && state.totalHarvests >= 5, 
-      progress: `${state.completedGoals}/5 目标 & ${state.totalHarvests}/5 收获` 
-    }
-  }
-  
-  return { canUnlock: false, progress: condition }
-}
+// 导入共享的种子解锁配置
+import {
+  ALL_SEEDS,
+  PLANTABLE_SEEDS,
+  BASIC_SEEDS,
+  ADVANCED_SEEDS,
+  RARE_SEEDS,
+  LEGENDARY_SEEDS,
+  EASTER_SEEDS,
+  RARITY_COLORS,
+  RARITY_LABELS,
+  UnlockState,
+  DEFAULT_UNLOCK_STATE,
+  getUnlockState,
+  saveUnlockState,
+  isSeedUnlocked,
+  checkUnlockCondition
+} from '@/config/seed-unlock'
 
 // ==================== Goal 接口 ====================
 

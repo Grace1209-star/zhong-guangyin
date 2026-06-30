@@ -13,6 +13,14 @@ import { PlantGrowth } from '@/components/plant-growth'
 import GreetingHeader from '@/components/greeting-header'
 import type { FC } from 'react'
 
+// 导入种子解锁配置
+import {
+  SeedType,
+  getUnlockState,
+  checkAllSeedUnlocks,
+  unlockSeeds
+} from '@/config/seed-unlock'
+
 interface CheckInRecord {
   id: number
   date: string
@@ -54,6 +62,23 @@ const CalendarPage: FC = () => {
   const [showAIModal, setShowAIModal] = useState(false) // AI对话窗口
   const [aiInput, setAiInput] = useState('') // AI输入内容
   const [aiMessages, setAiMessages] = useState<Array<{ role: 'user' | 'ai'; content: string }>>([]) // AI对话记录
+
+  // 种子解锁弹窗
+  const [showUnlockModal, setShowUnlockModal] = useState(false)
+  const [newlyUnlockedSeeds, setNewlyUnlockedSeeds] = useState<SeedType[]>([])
+
+  // 检查并解锁种子
+  const checkAndUnlockSeeds = (streakDays: number, totalCheckInDays: number, totalHarvests: number) => {
+    const currentState = getUnlockState()
+    const newlyUnlocked = checkAllSeedUnlocks(streakDays, totalCheckInDays, totalHarvests, currentState.unlockedSeeds)
+    
+    if (newlyUnlocked.length > 0) {
+      // 解锁种子并保存状态
+      unlockSeeds(newlyUnlocked, currentState)
+      setNewlyUnlockedSeeds(newlyUnlocked)
+      setShowUnlockModal(true)
+    }
+  }
 
   useLoad(() => {
     console.log('果园页面加载')
@@ -212,6 +237,15 @@ const CalendarPage: FC = () => {
           loadData()
           // 检查是否需要自动收获成熟果树
           autoHarvestMatureTrees()
+          
+          // 检查种子解锁条件
+          const currentState = getUnlockState()
+          // 计算当前目标的连续打卡天数
+          const updatedGoal = res.data?.data?.goal
+          const streakDays = updatedGoal?.streakDays || goal.streakDays + 1
+          const totalCheckInDays = currentState.totalCheckInDays + 1
+          const totalHarvests = currentState.totalHarvests
+          checkAndUnlockSeeds(streakDays, totalCheckInDays, totalHarvests)
         }, 2000)
       }
     } catch (error) {
@@ -1999,6 +2033,67 @@ const CalendarPage: FC = () => {
             <Text style={{ fontSize: '12px', color: '#9ca3af', marginTop: '16px', textAlign: 'center' }}>
               点击外部区域关闭对话窗口
             </Text>
+          </View>
+        </View>
+      )}
+
+      {/* 种子解锁弹窗 */}
+      {showUnlockModal && newlyUnlockedSeeds.length > 0 && (
+        <View
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 1000
+          }}
+          onClick={() => setShowUnlockModal(false)}
+        >
+          <View
+            style={{
+              backgroundColor: '#ffffff',
+              borderRadius: '24px',
+              padding: '32px',
+              width: '80%',
+              maxWidth: '320px',
+              textAlign: 'center'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Text style={{ fontSize: '24px', marginBottom: '16px' }}>🎉</Text>
+            <Text style={{ fontSize: '18px', fontWeight: '600', color: '#374151', marginBottom: '12px' }}>
+              恭喜解锁新种子！
+            </Text>
+            <View style={{ display: 'flex', flexDirection: 'row', justifyContent: 'center', gap: '12px', marginBottom: '16px' }}>
+              {newlyUnlockedSeeds.map((seed) => (
+                <View key={seed.id} style={{ textAlign: 'center' }}>
+                  <Text style={{ fontSize: '32px' }}>{seed.emoji}</Text>
+                  <Text style={{ fontSize: '12px', color: '#6b7280', marginTop: '4px' }}>{seed.name}</Text>
+                </View>
+              ))}
+            </View>
+            {newlyUnlockedSeeds.map((seed) => (
+              <Text key={seed.id} style={{ fontSize: '14px', color: '#6b7280', marginBottom: '8px' }}>
+                {seed.unlockDescription}
+              </Text>
+            ))}
+            <View
+              style={{
+                backgroundColor: '#10b981',
+                borderRadius: '24px',
+                padding: '12px 24px',
+                marginTop: '16px',
+                display: 'inline-flex'
+              }}
+              onClick={() => setShowUnlockModal(false)}
+            >
+              <Text style={{ color: '#ffffff', fontSize: '16px', fontWeight: '500' }}>太棒了！</Text>
+            </View>
           </View>
         </View>
       )}
