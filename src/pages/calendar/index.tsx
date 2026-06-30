@@ -412,12 +412,60 @@ const CalendarPage: FC = () => {
                         onClick={() => handlePlantClick(goal)}
                       >
                         {/* 植物 emoji - 动画效果 */}
+                        {/* 成熟果树特殊视觉效果 */}
+                        {progress >= 100 && (
+                          <View
+                            style={{
+                              position: 'absolute',
+                              top: '-10px',
+                              left: '-10px',
+                              right: '-10px',
+                              bottom: '-10px',
+                              borderRadius: '50%',
+                              background: 'radial-gradient(circle, rgba(255,215,0,0.3) 0%, rgba(255,165,0,0.15) 50%, transparent 70%)',
+                              animation: 'glow-pulse 2s ease-in-out infinite',
+                              zIndex: -1
+                            }}
+                          />
+                        )}
+                        {/* 成熟果树花瓣飘落效果 */}
+                        {progress >= 100 && (
+                          <>
+                            <Text
+                              style={{
+                                position: 'absolute',
+                                top: '-15px',
+                                left: '20%',
+                                fontSize: '10px',
+                                animation: 'petal-fall 3s ease-in-out infinite',
+                                opacity: 0.7
+                              }}
+                            >
+                              ✨
+                            </Text>
+                            <Text
+                              style={{
+                                position: 'absolute',
+                                top: '-10px',
+                                right: '15%',
+                                fontSize: '8px',
+                                animation: 'petal-fall 3s ease-in-out 1.5s infinite',
+                                opacity: 0.6
+                              }}
+                            >
+                              🌸
+                            </Text>
+                          </>
+                        )}
+                        {/* 果树 emoji */}
                         <Text 
                           className="text-3xl mb-1"
                           style={{
                             transform: isAnimating ? 'scale(1.3)' : 'scale(1)',
                             transition: 'transform 0.3s ease-out',
-                            animation: isAnimating ? 'grow-bounce 0.5s ease-out' : 'none'
+                            animation: progress >= 100 
+                              ? 'fruit-breathe 2s ease-in-out infinite, fruit-sparkle 3s ease-in-out infinite'
+                              : (isAnimating ? 'grow-bounce 0.5s ease-out' : 'none')
                           }}
                         >
                           {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
@@ -461,7 +509,7 @@ const CalendarPage: FC = () => {
                             style={{
                               width: `${Math.min(progress, 100)}%`,
                               height: '100%',
-                              backgroundColor: '#4CAF50',
+                              backgroundColor: progress >= 100 ? '#FFD700' : '#4CAF50',
                               borderRadius: '2px',
                               transition: 'width 0.3s ease-out'
                             }}
@@ -490,13 +538,60 @@ const CalendarPage: FC = () => {
                           style={{ width: '30%', backgroundColor: 'rgba(255, 255, 255, 0.6)', cursor: 'pointer', position: 'relative' }}
                           onClick={() => handlePlantClick(goal)}
                         >
-                          {/* 植物 emoji - 动画效果 */}
+                          {/* 成熟果树特殊视觉效果 */}
+                          {progress >= 100 && (
+                            <View
+                              style={{
+                                position: 'absolute',
+                                top: '-10px',
+                                left: '-10px',
+                                right: '-10px',
+                                bottom: '-10px',
+                                borderRadius: '50%',
+                                background: 'radial-gradient(circle, rgba(255,215,0,0.3) 0%, rgba(255,165,0,0.15) 50%, transparent 70%)',
+                                animation: 'glow-pulse 2s ease-in-out infinite',
+                                zIndex: -1
+                              }}
+                            />
+                          )}
+                          {/* 成熟果树花瓣飘落效果 */}
+                          {progress >= 100 && (
+                            <>
+                              <Text
+                                style={{
+                                  position: 'absolute',
+                                  top: '-15px',
+                                  left: '20%',
+                                  fontSize: '10px',
+                                  animation: 'petal-fall 3s ease-in-out infinite',
+                                  opacity: 0.7
+                                }}
+                              >
+                                ✨
+                              </Text>
+                              <Text
+                                style={{
+                                  position: 'absolute',
+                                  top: '-10px',
+                                  right: '15%',
+                                  fontSize: '8px',
+                                  animation: 'petal-fall 3s ease-in-out 1.5s infinite',
+                                  opacity: 0.6
+                                }}
+                              >
+                                🌸
+                              </Text>
+                            </>
+                          )}
+                          {/* 果树 emoji */}
                           <Text 
                             className="text-3xl mb-1"
                             style={{
                               transform: isAnimating ? 'scale(1.3)' : 'scale(1)',
                               transition: 'transform 0.3s ease-out',
-                              animation: isAnimating ? 'grow-bounce 0.5s ease-out' : 'none'
+                              animation: progress >= 100 
+                                ? 'fruit-breathe 2s ease-in-out infinite, fruit-sparkle 3s ease-in-out infinite'
+                                : (isAnimating ? 'grow-bounce 0.5s ease-out' : 'none')
                             }}
                           >
                             {getTreeEmoji(goal.completedDays, goal.targetDays, goal.seedType)}
@@ -540,7 +635,7 @@ const CalendarPage: FC = () => {
                               style={{
                                 width: `${Math.min(progress, 100)}%`,
                                 height: '100%',
-                                backgroundColor: '#4CAF50',
+                                backgroundColor: progress >= 100 ? '#FFD700' : '#4CAF50',
                                 borderRadius: '2px',
                                 transition: 'width 0.3s ease-out'
                               }}

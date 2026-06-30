@@ -188,3 +188,53 @@ image {
     transform: translate(calc(var(--x, 0) * 2), calc(var(--y, 0) + 40px)) scale(0.3);
   }
 }
+
+/* 成熟果树呼吸动画 - 2秒循环 */
+@keyframes fruit-breathe {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.05);
+  }
+}
+
+/* 成熟果实闪烁动画 - 3秒循环 */
+@keyframes fruit-sparkle {
+  0%, 70%, 100% {
+    opacity: 1;
+    filter: brightness(1);
+  }
+  85% {
+    opacity: 0.85;
+    filter: brightness(1.2);
+  }
+}
+
+/* 成熟果树光晕脉冲动画 */
+@keyframes glow-pulse {
+  0%, 100% {
+    opacity: 0.6;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.9;
+    transform: scale(1.1);
+  }
+}
+
+/* 花瓣/星光飘落动画 */
+@keyframes petal-fall {
+  0% {
+    opacity: 0.7;
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    opacity: 0.5;
+    transform: translateY(15px) rotate(15deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(30px) rotate(30deg);
+  }
+}
