@@ -471,7 +471,7 @@ const CalendarPage: FC = () => {
             <View>
               <Text style={{ fontSize: '16px', fontWeight: '600', color: '#5D4037' }}>小园丁</Text>
               <Text style={{ fontSize: '12px', color: '#8D6E63' }}>
-                {totalCompleted === 0 ? '新来的园丁，开始播种吧' : `已坚持 ${totalCompleted} 天`}
+                {totalCompleted === 0 ? '新来的园丁，开始播种吧' : `累计打卡 ${totalCompleted} 天 · 收获 ${totalHarvests} 颗果实`}
               </Text>
             </View>
           </View>
@@ -495,42 +495,6 @@ const CalendarPage: FC = () => {
             >
               <Text className="text-lg">✨</Text>
             </View>
-          </View>
-        </View>
-        
-        {/* 第二行：数据展示（阳光 + 累计 + 收获） */}
-        <View 
-          style={{
-            display: 'flex',
-            flexDirection: 'row',
-            justifyContent: 'space-around',
-            marginTop: '12px',
-            padding: '8px 0',
-            borderTop: '1px solid rgba(139, 195, 74, 0.2)'
-          }}
-        >
-          {/* 阳光（连续打卡） */}
-          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '4px' }}>
-            <Text className="text-base">☀️</Text>
-            <Text style={{ fontSize: '14px', color: '#5D4037' }}>阳光</Text>
-            <Text style={{ fontSize: '16px', fontWeight: '600', color: '#FF9800' }}>{maxStreak}</Text>
-            <Text style={{ fontSize: '12px', color: '#8D6E63' }}>天</Text>
-          </View>
-          
-          {/* 累计（总打卡） */}
-          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '4px' }}>
-            <Text className="text-base">🌱</Text>
-            <Text style={{ fontSize: '14px', color: '#5D4037' }}>累计</Text>
-            <Text style={{ fontSize: '16px', fontWeight: '600', color: '#4CAF50' }}>{totalCompleted}</Text>
-            <Text style={{ fontSize: '12px', color: '#8D6E63' }}>天</Text>
-          </View>
-          
-          {/* 收获（完成目标） */}
-          <View style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', gap: '4px' }}>
-            <Text className="text-base">🧺</Text>
-            <Text style={{ fontSize: '14px', color: '#5D4037' }}>收获</Text>
-            <Text style={{ fontSize: '16px', fontWeight: '600', color: '#795548' }}>{totalHarvests}</Text>
-            <Text style={{ fontSize: '12px', color: '#8D6E63' }}>颗</Text>
           </View>
         </View>
       </View>
