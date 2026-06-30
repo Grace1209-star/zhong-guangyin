@@ -47,7 +47,7 @@ const CalendarPage: FC = () => {
   const [animatingGoalId, setAnimatingGoalId] = useState<number | null>(null)
   const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number }>>([])
   const [showHarvestAnimation, setShowHarvestAnimation] = useState(false)
-  const [harvestComplete, setHarvestComplete] = useState(false)
+  const [harvestPhase, setHarvestPhase] = useState(0) // 0:初始, 1:蒙层, 2:掉落, 3:闪烁, 4:成功, 5:按钮
 
   useLoad(() => {
     console.log('日历页面加载')
@@ -229,16 +229,28 @@ const CalendarPage: FC = () => {
   const handleHarvest = async () => {
     if (!selectedGoal) return
 
-    // 显示收获动画
+    // 开始收获动画流程
     setShowHarvestAnimation(true)
-    setHarvestComplete(false)
+    setHarvestPhase(0)
 
-    // 动画第一阶段：水果掉落（1秒）
-    await new Promise(resolve => setTimeout(resolve, 1000))
-    setHarvestComplete(true)
+    // 阶段1：蒙层淡入（0-0.3秒）
+    setHarvestPhase(1)
+    await new Promise(resolve => setTimeout(resolve, 300))
 
-    // 动画第二阶段：显示成功（1.5秒）
-    await new Promise(resolve => setTimeout(resolve, 1500))
+    // 阶段2：水果掉落（0.3-0.8秒）
+    setHarvestPhase(2)
+    await new Promise(resolve => setTimeout(resolve, 500))
+
+    // 阶段3：果篮闪烁，弹出星星（0.8-1.2秒）
+    setHarvestPhase(3)
+    await new Promise(resolve => setTimeout(resolve, 400))
+
+    // 阶段4：显示成功文字（1.2-1.8秒）
+    setHarvestPhase(4)
+    await new Promise(resolve => setTimeout(resolve, 600))
+
+    // 阶段5：显示按钮（1.8秒后）
+    setHarvestPhase(5)
 
     // 更新目标状态为已完成
     try {
@@ -270,20 +282,31 @@ const CalendarPage: FC = () => {
       setShowGoalModal(false)
       setSelectedGoal(null)
 
-      // 提示用户去藏品柜查看
-      Taro.showToast({
-        title: '果实已存入藏品柜 🎉',
-        icon: 'success',
-        duration: 2000
-      })
-
-      // 刷新数据
+      // 刷新数据（动画继续显示，用户点击后关闭）
       loadData()
     } catch (error) {
       console.error('收获失败:', error)
       setShowHarvestAnimation(false)
+      setHarvestPhase(0)
       Taro.showToast({ title: '收获失败，请重试', icon: 'error' })
     }
+  }
+
+  // 跳转到藏品柜
+  const handleGoToFruits = () => {
+    setShowHarvestAnimation(false)
+    setHarvestPhase(0)
+    setShowGoalModal(false)
+    setSelectedGoal(null)
+    Taro.switchTab({ url: '/pages/fruits/index' })
+  }
+
+  // 关闭收获动画
+  const handleCloseHarvest = () => {
+    setShowHarvestAnimation(false)
+    setHarvestPhase(0)
+    setShowGoalModal(false)
+    setSelectedGoal(null)
   }
 
   // 检查该目标今天是否已打卡
@@ -1292,7 +1315,7 @@ const CalendarPage: FC = () => {
         </View>
       )}
 
-      {/* 全屏收获动画 */}
+      {/* 全屏收获庆祝动画 */}
       {showHarvestAnimation && selectedGoal && (
         <View
           style={{
@@ -1301,131 +1324,163 @@ const CalendarPage: FC = () => {
             left: 0,
             right: 0,
             bottom: 0,
-            backgroundColor: 'rgba(255, 248, 225, 0.95)', // 暖黄色背景
+            backgroundColor: harvestPhase >= 1 ? 'rgba(0, 0, 0, 0.6)' : 'rgba(0, 0, 0, 0)',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            zIndex: 300
+            zIndex: 300,
+            transition: 'background-color 0.3s ease'
           }}
+          onClick={harvestPhase >= 5 ? handleCloseHarvest : undefined}
         >
-          {/* 背景装饰 */}
-          <View
-            style={{
-              position: 'absolute',
-              top: 0,
-              left: 0,
-              right: 0,
-              bottom: 0,
-              overflow: 'hidden'
-            }}
-          >
-            {/* 飘落的星光 */}
-            {[0, 1, 2, 3, 4].map(i => (
-              <Text
-                key={i}
-                style={{
-                  position: 'absolute',
-                  left: `${10 + i * 18}%`,
-                  top: '-20px',
-                  fontSize: '20px',
-                  animation: `harvest-sparkle ${2 + i * 0.3}s ease-in-out infinite`,
-                  animationDelay: `${i * 0.2}s`,
-                  opacity: 0.8
-                }}
-              >
-                ✨
-              </Text>
-            ))}
-          </View>
-
-          {/* 树和水果动画区域 */}
+          {/* 中心动画区域 */}
           <View
             style={{
               position: 'relative',
-              height: '200px',
+              width: '280px',
+              height: '350px',
               display: 'flex',
+              flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center'
             }}
           >
-            {/* 树 */}
-            <Text
-              style={{
-                fontSize: '80px',
-                animation: 'tree-shake 0.5s ease-in-out',
-                transform: harvestComplete ? 'scale(0.9)' : 'scale(1)'
-              }}
-            >
-              🌳
-            </Text>
-
-            {/* 掉落的果实 */}
-            <Text
-              style={{
-                position: 'absolute',
-                fontSize: '40px',
-                top: harvestComplete ? '140px' : '30px',
-                animation: 'fruit-fall 1s ease-in forwards',
-                opacity: harvestComplete ? 1 : 0
-              }}
-            >
-              {getFruitEmoji(selectedGoal.seedType || 'apple')}
-            </Text>
-          </View>
-
-          {/* 果篮 */}
-          <View
-            style={{
-              marginTop: '20px',
-              opacity: harvestComplete ? 1 : 0,
-              animation: harvestComplete ? 'basket-appear 0.5s ease-out forwards' : 'none'
-            }}
-          >
-            <Text style={{ fontSize: '60px' }}>🧺</Text>
-            {harvestComplete && (
+            {/* 阶段2-3：掉落的果实 */}
+            {harvestPhase >= 2 && (
               <Text
                 style={{
                   position: 'absolute',
-                  top: '15px',
-                  left: '50%',
-                  transform: 'translateX(-50%)',
-                  fontSize: '30px'
+                  fontSize: '50px',
+                  top: harvestPhase >= 3 ? '180px' : '0px',
+                  transition: 'top 0.5s ease-in',
+                  animation: harvestPhase >= 3 ? 'fruit-bounce 0.3s ease-out' : 'none'
                 }}
               >
                 {getFruitEmoji(selectedGoal.seedType || 'apple')}
               </Text>
             )}
+
+            {/* 阶段3+：果篮 */}
+            {harvestPhase >= 3 && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: '200px',
+                  animation: harvestPhase >= 3 ? 'basket-pop 0.3s ease-out' : 'none'
+                }}
+              >
+                <Text style={{ fontSize: '70px', opacity: harvestPhase >= 4 ? 1 : 0.8 }}>🧺</Text>
+                {/* 果篮里的果实 */}
+                {harvestPhase >= 4 && (
+                  <Text
+                    style={{
+                      position: 'absolute',
+                      top: '20px',
+                      left: '50%',
+                      transform: 'translateX(-50%)',
+                      fontSize: '35px'
+                    }}
+                  >
+                    {getFruitEmoji(selectedGoal.seedType || 'apple')}
+                  </Text>
+                )}
+              </View>
+            )}
+
+            {/* 阶段3：弹出星星 */}
+            {harvestPhase >= 3 && (
+              <>
+                {[0, 1, 2, 3, 4].map(i => (
+                  <Text
+                    key={i}
+                    style={{
+                      position: 'absolute',
+                      fontSize: '24px',
+                      left: '50%',
+                      top: '180px',
+                      transform: `translate(-50%, -50%) translate(${(i - 2) * 40}px, ${-30 - Math.abs(i - 2) * 20}px)`,
+                      animation: `star-pop 0.4s ease-out forwards`,
+                      animationDelay: `${i * 0.08}s`,
+                      opacity: harvestPhase >= 4 ? 1 : 0
+                    }}
+                  >
+                    ✨
+                  </Text>
+                ))}
+              </>
+            )}
+
+            {/* 阶段4：成功文字 */}
+            {harvestPhase >= 4 && (
+              <View
+                style={{
+                  position: 'absolute',
+                  top: '290px',
+                  textAlign: 'center',
+                  animation: 'success-pop 0.4s ease-out'
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: '32px',
+                    fontWeight: 'bold',
+                    color: '#FFD700',
+                    textShadow: '0 2px 8px rgba(255, 215, 0, 0.5)'
+                  }}
+                >
+                  🎉 收获成功！
+                </Text>
+              </View>
+            )}
+
+            {/* 阶段5：提示和按钮 */}
+            {harvestPhase >= 5 && (
+              <View
+                style={{
+                  position: 'absolute',
+                  bottom: '-60px',
+                  textAlign: 'center',
+                  animation: 'fade-in 0.3s ease-out'
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: '14px',
+                    color: 'rgba(255, 255, 255, 0.8)',
+                    marginBottom: '15px'
+                  }}
+                >
+                  已存入藏品柜
+                </Text>
+                <Button
+                  className="bg-gradient-to-r from-amber-400 to-orange-500 text-white rounded-full px-6 py-2"
+                  style={{
+                    background: 'linear-gradient(90deg, #FFB347, #FF8C00)',
+                    color: 'white',
+                    borderRadius: '20px',
+                    padding: '10px 25px'
+                  }}
+                  onClick={handleGoToFruits}
+                >
+                  去查看 🧺
+                </Button>
+              </View>
+            )}
           </View>
 
-          {/* 成功文字 */}
-          {harvestComplete && (
-            <View
+          {/* 阶段5：点击其他区域关闭提示 */}
+          {harvestPhase >= 5 && (
+            <Text
               style={{
-                marginTop: '30px',
-                textAlign: 'center',
-                animation: 'success-appear 0.5s ease-out forwards'
+                position: 'absolute',
+                bottom: '50px',
+                fontSize: '12px',
+                color: 'rgba(255, 255, 255, 0.5)'
               }}
             >
-              <Text
-                style={{
-                  fontSize: '28px',
-                  fontWeight: 'bold',
-                  color: '#FF8C00'
-                }}
-              >
-                🎉 收获成功！
-              </Text>
-              <Text
-                style={{
-                  fontSize: '16px',
-                  color: '#666',
-                  marginTop: '10px'
-                }}
-              >
-                果实已存入藏品柜
-              </Text>
-            </View>
+              点击任意位置关闭
+            </Text>
           )}
         </View>
       )}
