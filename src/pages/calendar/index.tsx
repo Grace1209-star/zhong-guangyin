@@ -48,6 +48,7 @@ const CalendarPage: FC = () => {
   const [particles, setParticles] = useState<Array<{ id: number; x: number; y: number; delay: number }>>([])
   const [showHarvestAnimation, setShowHarvestAnimation] = useState(false)
   const [harvestPhase, setHarvestPhase] = useState(0) // 0:初始, 1:蒙层, 2:掉落, 3:闪烁, 4:成功, 5:按钮
+  const [showFirstHarvestGuide, setShowFirstHarvestGuide] = useState(false) // 首次收获引导弹窗
 
   useLoad(() => {
     console.log('日历页面加载')
@@ -349,12 +350,21 @@ const CalendarPage: FC = () => {
         }
       })
 
-      // 关闭动画和弹窗
-      setShowHarvestAnimation(false)
-      setShowGoalModal(false)
-      setSelectedGoal(null)
+      // 检查是否首次收获
+      const hasFirstHarvest = Taro.getStorageSync('hasFirstHarvest')
+      if (!hasFirstHarvest) {
+        // 标记已首次收获
+        Taro.setStorageSync('hasFirstHarvest', 'true')
+        // 显示首次收获引导弹窗（在收获动画结束后）
+        setShowFirstHarvestGuide(true)
+      } else {
+        // 关闭动画和弹窗
+        setShowHarvestAnimation(false)
+        setShowGoalModal(false)
+        setSelectedGoal(null)
+      }
 
-      // 刷新数据（动画继续显示，用户点击后关闭）
+      // 刷新数据
       loadData()
     } catch (error) {
       console.error('收获失败:', error)
@@ -375,6 +385,25 @@ const CalendarPage: FC = () => {
 
   // 关闭收获动画
   const handleCloseHarvest = () => {
+    setShowHarvestAnimation(false)
+    setHarvestPhase(0)
+    setShowGoalModal(false)
+    setSelectedGoal(null)
+  }
+
+  // 从首次收获引导跳转到藏品柜
+  const handleGoToFruitsFromGuide = () => {
+    setShowFirstHarvestGuide(false)
+    setShowHarvestAnimation(false)
+    setHarvestPhase(0)
+    setShowGoalModal(false)
+    setSelectedGoal(null)
+    Taro.switchTab({ url: '/pages/fruits/index' })
+  }
+
+  // 关闭首次收获引导弹窗
+  const handleCloseFirstHarvestGuide = () => {
+    setShowFirstHarvestGuide(false)
     setShowHarvestAnimation(false)
     setHarvestPhase(0)
     setShowGoalModal(false)
@@ -1621,6 +1650,97 @@ const CalendarPage: FC = () => {
               点击任意位置关闭
             </Text>
           )}
+        </View>
+      )}
+
+      {/* 首次收获引导弹窗 */}
+      {showFirstHarvestGuide && (
+        <View
+          style={{
+            position: 'fixed',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 400
+          }}
+          onClick={handleCloseFirstHarvestGuide}
+        >
+          <View
+            style={{
+              backgroundColor: '#fff',
+              borderRadius: '24px',
+              padding: '32px 24px',
+              width: '300px',
+              textAlign: 'center',
+              boxShadow: '0 8px 32px rgba(0, 0, 0, 0.2)',
+              animation: 'success-pop 0.4s ease-out'
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* 标题 */}
+            <Text
+              style={{
+                fontSize: '24px',
+                fontWeight: 'bold',
+                color: '#10b981',
+                marginBottom: '16px'
+              }}
+            >
+              🌱 你的第一颗果实！
+            </Text>
+
+            {/* 大果实图标 */}
+            <Text style={{ fontSize: '60px', marginBottom: '16px' }}>
+              {selectedGoal ? getFruitEmoji(selectedGoal.seedType || 'apple') : '🍎'}
+            </Text>
+
+            {/* 内容 */}
+            <Text
+              style={{
+                fontSize: '14px',
+                color: '#4b5563',
+                lineHeight: '22px',
+                marginBottom: '24px'
+              }}
+            >
+              太棒了！你完成了第一个目标，{'\n'}
+              收获了第一颗果实。{'\n'}
+              {'\n'}
+              它已经永久保存在你的{'\n'}
+              「藏品柜」里了，随时可以去看看。
+            </Text>
+
+            {/* 按钮 */}
+            <Button
+              style={{
+                background: 'linear-gradient(90deg, #10b981, #059669)',
+                color: 'white',
+                borderRadius: '20px',
+                padding: '12px 24px',
+                width: '100%'
+              }}
+              onClick={handleGoToFruitsFromGuide}
+            >
+              去藏品柜看看 🏆
+            </Button>
+
+            {/* 关闭提示 */}
+            <Text
+              style={{
+                fontSize: '12px',
+                color: '#9ca3af',
+                marginTop: '16px'
+              }}
+            >
+              点击外部关闭
+            </Text>
+          </View>
         </View>
       )}
     </View>
