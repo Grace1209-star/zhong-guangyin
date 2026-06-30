@@ -9,10 +9,26 @@ export interface MessageRecord {
   createdAt: string
 }
 
+// 园丁AI对话消息
+interface GardenerMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
+// 园丁AI对话会话存储
+interface GardenerSession {
+  messages: GardenerMessage[]
+  userGoal: string
+  round: number
+  isComplete: boolean
+  optimizedGoal: string | null
+}
+
 @Injectable()
 export class AiService {
   private client: LLMClient
   private messages: MessageRecord[] = []
+  private gardenerSessions: Map<string, GardenerSession> = new Map()
 
   constructor() {
     const config = new Config()
@@ -145,6 +161,148 @@ export class AiService {
     } catch (error) {
       console.error('[AiService] 分析失败:', error)
       return '数据分析暂时不可用，请稍后再试。'
+    }
+  }
+
+  // 园丁AI对话接口
+  async gardenerChat(
+    message: string,
+    sessionId: string,
+    isFirstMessage: boolean,
+    history: GardenerMessage[]
+  ): Promise<{ reply: string; optimizedGoal: string | null; isComplete: boolean }> {
+    console.log('[AiService] 园丁AI对话:', { message, sessionId, isFirstMessage, historyLength: history?.length })
+
+    // 获取或创建会话
+    let session = this.gardenerSessions.get(sessionId)
+    
+    if (isFirstMessage || !session) {
+      // 初始化新会话
+      session = {
+        messages: [],
+        userGoal: message,
+        round: 0,
+        isComplete: false,
+        optimizedGoal: null
+      }
+      this.gardenerSessions.set(sessionId, session)
+      console.log('[AiService] 创建新会话:', sessionId)
+    }
+
+    // 添加用户消息
+    session.messages.push({ role: 'user', content: message })
+    session.round++
+
+    // 构建园丁AI系统提示词
+    const gardenerSystemPrompt = this.buildGardenerSystemPrompt(session.userGoal)
+
+    // 构建对话历史
+    const llmMessages = [
+      { role: 'system' as const, content: gardenerSystemPrompt },
+      ...session.messages.map(m => ({
+        role: m.role as 'user' | 'assistant',
+        content: m.content
+      }))
+    ]
+
+    try {
+      console.log('[AiService] 调用LLM, round:', session.round)
+      
+      const response = await this.client.invoke(llmMessages, {
+        model: 'doubao-seed-2-0-lite-260215',
+        temperature: 0.8
+      })
+      
+      const reply = response.content
+      console.log('[AiService] LLM回复:', reply)
+      
+      // 添加AI回复到历史
+      session.messages.push({ role: 'assistant', content: reply })
+
+      // 检查是否生成了优化后的目标
+      // 目标格式：「每周至少X天...」或类似
+      const optimizedMatch = reply.match(/「([^」]+)」/)
+      const hasOptimizedGoal = optimizedMatch && (
+        reply.includes('优化后的目标') || 
+        reply.includes('优化目标') ||
+        reply.includes('你觉得可以吗') ||
+        reply.includes('满意吗') ||
+        reply.includes('这个目标')
+      )
+
+      if (hasOptimizedGoal && optimizedMatch) {
+        session.isComplete = true
+        session.optimizedGoal = optimizedMatch[1]
+        console.log('[AiService] 对话完成，优化目标:', session.optimizedGoal)
+      }
+
+      // 如果超过5轮还没完成，也标记完成
+      if (session.round >= 5) {
+        session.isComplete = true
+        // 从对话中提取最后一个合理的目标描述
+        if (!session.optimizedGoal) {
+          const goalMatch = reply.match(/「([^」]+)」/) || reply.match(/每周至少\d+天[^。\n]*/)
+          if (goalMatch) {
+            session.optimizedGoal = goalMatch[1] || goalMatch[0]
+          } else {
+            session.optimizedGoal = session.userGoal // 使用原始目标
+          }
+        }
+      }
+
+      return {
+        reply,
+        optimizedGoal: session.optimizedGoal,
+        isComplete: session.isComplete
+      }
+    } catch (error) {
+      console.error('[AiService] 园丁AI对话失败:', error)
+      return {
+        reply: '抱歉，小园丁遇到了一些问题，请稍后再试 🌱',
+        optimizedGoal: null,
+        isComplete: false
+      }
+    }
+  }
+
+  // 构建园丁AI系统提示词
+  private buildGardenerSystemPrompt(userGoal: string): string {
+    return `你是一个温暖、有耐心的园丁AI，叫"小园丁"。你在帮助用户把模糊的愿望变成一个具体的、可坚持的目标。
+
+用户的愿望是：【${userGoal}】
+
+请遵循以下原则：
+
+1. 只问一个问题，等待用户回答
+2. 语气要温柔、鼓励，不要像问卷调查
+3. 问题要聚焦在"具体化"和"可行性"上
+4. 追问2-3轮后，生成一个优化后的目标描述，格式为："【优化后的目标】，每周至少坚持X天"
+5. 使用适当的emoji让对话更温暖
+
+示例对话风格：
+- 用户说"我想早睡"，你应该问："早睡是个很棒的愿望呢 🌙 你现在通常几点睡呀？"
+- 用户回答后，继续追问具体时间或频率
+- 最后生成优化目标，格式：「每周至少X天在XX时间睡觉」，然后询问用户是否满意
+
+重要：
+- 每次只问一个问题，不要一次性问多个
+- 保持对话温暖、友好
+- 生成最终目标时，用「」符号包裹目标内容
+- 目标要具体、可衡量、可坚持
+
+现在请开始你的第一轮提问。`
+  }
+
+  // 清理过期会话（可定时调用）
+  cleanupExpiredSessions() {
+    // 清理超过30分钟未活跃的会话
+    const now = Date.now()
+    for (const [sessionId, session] of this.gardenerSessions.entries()) {
+      // 简单实现：超过10轮对话的会话清理
+      if (session.round >= 10) {
+        this.gardenerSessions.delete(sessionId)
+        console.log('[AiService] 清理会话:', sessionId)
+      }
     }
   }
 }

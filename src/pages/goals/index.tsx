@@ -8,7 +8,7 @@ import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
-import { Plus, Pencil, Trash2, Target, Sun, Sprout } from 'lucide-react-taro'
+import { Plus, Pencil, Trash2, Target, Sun, Sprout, Sparkles, Send } from 'lucide-react-taro'
 import { PlantGrowth } from '@/components/plant-growth'
 import type { FC } from 'react'
 
@@ -36,6 +36,12 @@ interface Goal {
   createdAt: string
 }
 
+// 园丁AI对话消息类型
+interface ChatMessage {
+  role: 'user' | 'assistant'
+  content: string
+}
+
 // 随机示例文案
 const PLACEHOLDER_EXAMPLES = [
   '比如：每天喝8杯水',
@@ -61,6 +67,13 @@ const GoalsPage: FC = () => {
   const [customDays, setCustomDays] = useState('30') // 自定义天数默认30
   const [difficulty, setDifficulty] = useState('medium') // 默认选中适中
   const [submitting, setSubmitting] = useState(false)
+
+  // 园丁AI对话状态
+  const [gardenerDialogOpen, setGardenerDialogOpen] = useState(false)
+  const [gardenerMessages, setGardenerMessages] = useState<ChatMessage[]>([])
+  const [gardenerInput, setGardenerInput] = useState('')
+  const [gardenerLoading, setGardenerLoading] = useState(false)
+  const [sessionId] = useState(() => `session_${Date.now()}`)
 
   const categories = ['学习', '健身', '阅读', '工作', '生活', '其他']
   
@@ -105,6 +118,91 @@ const GoalsPage: FC = () => {
     } finally {
       setLoading(false)
     }
+  }
+
+  // 园丁AI对话功能
+  const startGardenerChat = async () => {
+    if (!name.trim()) {
+      Taro.showToast({ title: '先输入一个目标想法吧', icon: 'none' })
+      return
+    }
+    
+    setGardenerDialogOpen(true)
+    setGardenerMessages([])
+    setGardenerInput('')
+    
+    // 发送初始目标，触发园丁AI的第一轮提问
+    await sendGardenerMessage(name.trim(), true)
+  }
+
+  const sendGardenerMessage = async (message: string, isFirstMessage = false) => {
+    if (!message.trim() || gardenerLoading) return
+    
+    const userMessage = message.trim()
+    setGardenerMessages(prev => [...prev, { role: 'user', content: userMessage }])
+    setGardenerInput('')
+    setGardenerLoading(true)
+    
+    try {
+      console.log('[园丁AI] 发送消息:', userMessage, 'sessionId:', sessionId)
+      
+      const res = await Network.request({
+        url: '/api/ai/gardener-chat',
+        method: 'POST',
+        data: {
+          message: userMessage,
+          sessionId,
+          isFirstMessage,
+          history: gardenerMessages
+        }
+      })
+      
+      console.log('[园丁AI] 响应:', res.data)
+      
+      if (res.data?.code === 200) {
+        const { reply, optimizedGoal, isComplete } = res.data.data
+        
+        setGardenerMessages(prev => [...prev, { 
+          role: 'assistant', 
+          content: reply
+        }])
+        
+        // 如果对话完成且有优化后的目标
+        if (isComplete && optimizedGoal) {
+          // 添加最终优化结果的提示
+          setTimeout(() => {
+            setGardenerMessages(prev => [...prev, {
+              role: 'assistant',
+              content: `✨ 优化后的目标：\n「${optimizedGoal}」\n\n点击下方按钮使用这个目标吧！`
+            }])
+          }, 500)
+        }
+      }
+    } catch (error) {
+      console.error('[园丁AI] 对话失败:', error)
+      setGardenerMessages(prev => [...prev, {
+        role: 'assistant',
+        content: '抱歉，小园丁遇到了一些问题，请稍后再试 🌱'
+      }])
+    } finally {
+      setGardenerLoading(false)
+    }
+  }
+
+  // 使用优化后的目标
+  const useOptimizedGoal = () => {
+    // 从最后一条AI消息中提取优化后的目标
+    const lastAIMessage = gardenerMessages.filter(m => m.role === 'assistant').pop()
+    if (lastAIMessage) {
+      // 提取「」中的内容
+      const match = lastAIMessage.content.match(/「([^」]+)」/)
+      if (match) {
+        setName(match[1])
+      }
+    }
+    setGardenerDialogOpen(false)
+    setGardenerMessages([])
+    Taro.showToast({ title: '目标已填入，继续选择种子吧 🌱', icon: 'none' })
   }
 
   const handleSubmit = async () => {
@@ -322,13 +420,26 @@ const GoalsPage: FC = () => {
                     className="w-full bg-transparent"
                     placeholder={randomPlaceholder}
                     value={name}
-                    maxlength={20}
-                    onInput={(e) => setName(e.detail.value.slice(0, 20))}
+                    maxlength={50}
+                    onInput={(e) => setName(e.detail.value.slice(0, 50))}
                   />
                 </View>
-                <Text className={`text-xs mt-1 ${name.length >= 20 ? 'text-orange-500' : 'text-slate-400'}`}>
-                  {name.length}/20 字
-                </Text>
+                <View className="flex items-center justify-between mt-2">
+                  <Text className={`text-xs ${name.length >= 50 ? 'text-orange-500' : 'text-slate-400'}`}>
+                    {name.length}/50 字
+                  </Text>
+                  {/* 园丁AI优化按钮 */}
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="border-emerald-200 text-emerald-600"
+                    onClick={startGardenerChat}
+                    disabled={!name.trim()}
+                  >
+                    <Sparkles size={14} color="#059669" />
+                    <Text className="ml-1 text-xs">让园丁AI帮我优化</Text>
+                  </Button>
+                </View>
               </View>
               
               {/* 种子类型选择器 */}
@@ -497,6 +608,108 @@ const GoalsPage: FC = () => {
           </DialogContent>
         </Dialog>
       </View>
+
+      {/* 园丁AI对话弹窗 */}
+      <Dialog open={gardenerDialogOpen} onOpenChange={setGardenerDialogOpen}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Text className="text-lg">🌱 园丁AI</Text>
+            </DialogTitle>
+          </DialogHeader>
+          
+          <View className="mt-4">
+            {/* 对话消息列表 */}
+            <ScrollView 
+              scrollY 
+              className="bg-slate-50 rounded-xl p-3 mb-4"
+              style={{ height: '280px' }}
+            >
+              {gardenerMessages.length === 0 && !gardenerLoading ? (
+                <View className="flex flex-col items-center justify-center h-full">
+                  <Text className="text-3xl mb-2">🌱</Text>
+                  <Text className="text-sm text-slate-500">小园丁正在思考...</Text>
+                </View>
+              ) : (
+                <View className="space-y-3">
+                  {gardenerMessages.map((msg, index) => (
+                    <View 
+                      key={index} 
+                      className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
+                    >
+                      <View 
+                        className={`max-w-[80%] rounded-2xl px-4 py-3 ${
+                          msg.role === 'user' 
+                            ? 'bg-emerald-500 text-white' 
+                            : 'bg-white border border-slate-200'
+                        }`}
+                      >
+                        {msg.role === 'assistant' && (
+                          <Text className="block text-xs text-emerald-600 mb-1 font-medium">
+                            🌱 园丁AI：
+                          </Text>
+                        )}
+                        <Text
+                          className={`block text-sm leading-relaxed ${
+                            msg.role === 'user' ? 'text-white' : 'text-slate-700'
+                          }`}
+                        >
+                          {msg.content}
+                        </Text>
+                      </View>
+                    </View>
+                  ))}
+                  
+                  {/* AI正在输入的提示 */}
+                  {gardenerLoading && (
+                    <View className="flex justify-start">
+                      <View className="bg-white border border-slate-200 rounded-2xl px-4 py-3">
+                        <Text className="block text-xs text-emerald-600 mb-1 font-medium">
+                          🌱 园丁AI：
+                        </Text>
+                        <Text className="block text-sm text-slate-400">
+                          正在思考中...
+                        </Text>
+                      </View>
+                    </View>
+                  )}
+                </View>
+              )}
+            </ScrollView>
+            
+            {/* 输入区域 */}
+            <View className="flex flex-row gap-2">
+              <View className="flex-1 bg-slate-50 rounded-xl px-3 py-2">
+                <Input
+                  className="w-full bg-transparent"
+                  placeholder="回复小园丁..."
+                  value={gardenerInput}
+                  onInput={(e) => setGardenerInput(e.detail.value)}
+                  disabled={gardenerLoading}
+                />
+              </View>
+              <Button
+                size="sm"
+                className="bg-emerald-500 text-white rounded-xl px-4"
+                disabled={!gardenerInput.trim() || gardenerLoading}
+                onClick={() => sendGardenerMessage(gardenerInput)}
+              >
+                <Send size={16} color="#fff" />
+              </Button>
+            </View>
+            
+            {/* 使用优化目标按钮 */}
+            {gardenerMessages.some(m => m.role === 'assistant' && m.content.includes('优化后的目标')) && (
+              <Button
+                className="w-full mt-4 bg-amber-500 text-white"
+                onClick={useOptimizedGoal}
+              >
+                <Text className="font-medium">✨ 使用这个目标</Text>
+              </Button>
+            )}
+          </View>
+        </DialogContent>
+      </Dialog>
 
       {/* 统计卡片 */}
       <Card className="mb-4 bg-gradient-to-r from-emerald-50 to-blue-50">

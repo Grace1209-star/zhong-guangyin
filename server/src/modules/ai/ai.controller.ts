@@ -28,4 +28,32 @@ export class AiController {
       data: { reply }
     }
   }
+
+  // 园丁AI对话接口
+  @Post('gardener-chat')
+  async gardenerChat(
+    @Body() body: { 
+      message: string
+      sessionId: string
+      isFirstMessage?: boolean
+      history?: { role: 'user' | 'assistant'; content: string }[]
+    }
+  ) {
+    console.log('[AiController] POST /api/ai/gardener-chat, body:', body)
+    
+    const result = await this.aiService.gardenerChat(
+      body.message,
+      body.sessionId,
+      body.isFirstMessage || false,
+      body.history || []
+    )
+    
+    console.log('[AiController] 园丁AI对话结果:', result)
+    
+    return {
+      code: 200,
+      msg: 'success',
+      data: result
+    }
+  }
 }
