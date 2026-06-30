@@ -487,6 +487,11 @@ const CalendarPage: FC = () => {
 
   return (
     <View className="min-h-screen bg-slate-50 p-4 pb-20">
+      {/* Slogan - 每日激励 */}
+      <View className="mb-4 px-4 py-3 bg-gradient-to-r from-emerald-50 to-teal-50 rounded-xl border border-emerald-100">
+        <Text className="block text-center text-emerald-600 font-medium">种一棵果树，等更好的自己 🌱</Text>
+      </View>
+
       {/* 每日问候语和天气 */}
       <GreetingHeader />
 
