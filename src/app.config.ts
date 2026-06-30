@@ -10,7 +10,7 @@ export default defineAppConfig({
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#f8fafc',
-    navigationBarTitleText: '果园日记',
+    navigationBarTitleText: '花园日记',
     navigationBarTextStyle: 'black'
   },
   tabBar: {
@@ -21,9 +21,9 @@ export default defineAppConfig({
     list: [
       {
         pagePath: 'pages/calendar/index',
-        text: '果园',
-        iconPath: './assets/tabbar/calendar.png',
-        selectedIconPath: './assets/tabbar/calendar-active.png'
+        text: '花园',
+        iconPath: './assets/tabbar/home.png',
+        selectedIconPath: './assets/tabbar/home-active.png'
       },
       {
         pagePath: 'pages/goals/index',
@@ -33,15 +33,15 @@ export default defineAppConfig({
       },
       {
         pagePath: 'pages/stats/index',
-        text: '统计',
-        iconPath: './assets/tabbar/chart-bar-big.png',
-        selectedIconPath: './assets/tabbar/chart-bar-big-active.png'
+        text: '时光',
+        iconPath: './assets/tabbar/book.png',
+        selectedIconPath: './assets/tabbar/book-active.png'
       },
       {
         pagePath: 'pages/fruits/index',
-        text: '藏品',
-        iconPath: './assets/tabbar/trophy.png',
-        selectedIconPath: './assets/tabbar/trophy-active.png'
+        text: '果篮',
+        iconPath: './assets/tabbar/basket.png',
+        selectedIconPath: './assets/tabbar/basket-active.png'
       }
     ]
   }
