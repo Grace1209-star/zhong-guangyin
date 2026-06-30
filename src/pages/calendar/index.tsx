@@ -110,6 +110,19 @@ const CalendarPage: FC = () => {
     return checkInMessages[index]
   }
 
+  // 断签安慰语库（3条）
+  const breakMessages = [
+    "小树也有休眠期，你今天好好休息 🌙",
+    "偶尔停一下，也是成长的一部分 🌿",
+    "不急，慢慢来，你的树等你 ☁️"
+  ]
+
+  // 获取随机断签安慰语
+  const getRandomBreakMessage = () => {
+    const index = Math.floor(Math.random() * breakMessages.length)
+    return breakMessages[index]
+  }
+
   // 静默自动收获（防止果园拥挤）
   const autoHarvestMatureTrees = async () => {
     // 找出所有成熟的果树（progress >= 100%）
@@ -487,7 +500,7 @@ const CalendarPage: FC = () => {
       </View>
 
       {/* 阳光（连续打卡）& 累计（总打卡天数）分开展示 */}
-      <View className="flex items-center gap-4 mb-6">
+      <View className="flex items-center gap-4 mb-4">
         {/* 阳光 - 连续打卡天数（断签时显示多云） */}
         <View className={`flex items-center gap-1 px-4 py-3 rounded-xl ${checkedToday ? 'bg-orange-50' : 'bg-slate-100'}`}>
           <Text className="text-xl">{checkedToday ? '☀️' : '☁️'}</Text>
@@ -504,6 +517,21 @@ const CalendarPage: FC = () => {
           </Text>
         </View>
       </View>
+
+      {/* 断签安慰文案（只显示一次，打卡后消失） */}
+      {!checkedToday && goals.length > 0 && (
+        <View 
+          className="flex items-center justify-center mb-4 px-4 py-3 rounded-xl"
+          style={{
+            backgroundColor: 'rgba(139, 195, 74, 0.1)',
+            border: '1px solid rgba(139, 195, 74, 0.3)'
+          }}
+        >
+          <Text className="text-sm text-slate-600 text-center">
+            {getRandomBreakMessage()}
+          </Text>
+        </View>
+      )}
 
       {/* 果园场景 - 主视觉（占屏幕高度45%） */}
       <View
