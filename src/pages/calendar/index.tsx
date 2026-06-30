@@ -1890,7 +1890,7 @@ const CalendarPage: FC = () => {
             <View style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '16px' }}>
               <View style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Text className="text-2xl">✨</Text>
-                <Text style={{ fontSize: '18px', fontWeight: '600', color: '#374151' }}>AI 小助手</Text>
+                <Text style={{ fontSize: '18px', fontWeight: '600', color: '#374151' }}>你的AI园丁助手</Text>
               </View>
               <View
                 style={{ padding: '4px 8px' }}
@@ -1903,22 +1903,37 @@ const CalendarPage: FC = () => {
             {/* 提示信息 */}
             <View style={{ backgroundColor: '#f3e8ff', borderRadius: '12px', padding: '12px', marginBottom: '16px' }}>
               <Text style={{ fontSize: '14px', color: '#7c3aed' }}>
-                🌱 我是你的果园小助手，可以帮你制定目标计划、提供成长建议，或者陪你聊聊坚持路上的心情~
+                🌱 我是你的果园小助手，可以为你提供今日建议、激励话语，或帮你分析进度和调整计划~
               </Text>
             </View>
 
-            {/* 快捷问题 */}
+            {/* 快捷功能 */}
             <View style={{ marginBottom: '16px' }}>
-              <Text style={{ fontSize: '14px', color: '#6b7280', marginBottom: '8px' }}>试试问我：</Text>
+              <Text style={{ fontSize: '14px', color: '#6b7280', marginBottom: '8px' }}>快速开始：</Text>
               <View style={{ display: 'flex', flexDirection: 'row', gap: '8px', flexWrap: 'wrap' }}>
-                <View style={{ backgroundColor: '#f5f5f5', borderRadius: '20px', padding: '8px 12px' }}>
-                  <Text style={{ fontSize: '13px', color: '#374151' }}>如何养成早起习惯？</Text>
+                <View 
+                  style={{ backgroundColor: '#10b981', borderRadius: '20px', padding: '8px 12px' }}
+                  onClick={() => { setAiInput('请根据我的打卡情况给出今日的建议'); }}
+                >
+                  <Text style={{ fontSize: '13px', color: '#fff' }}>💡 今日建议</Text>
                 </View>
-                <View style={{ backgroundColor: '#f5f5f5', borderRadius: '20px', padding: '8px 12px' }}>
-                  <Text style={{ fontSize: '13px', color: '#374151' }}>打卡坚持不下怎么办？</Text>
+                <View 
+                  style={{ backgroundColor: '#f59e0b', borderRadius: '20px', padding: '8px 12px' }}
+                  onClick={() => { setAiInput('请给我一些激励的话语'); }}
+                >
+                  <Text style={{ fontSize: '13px', color: '#fff' }}>💪 激励话语</Text>
                 </View>
-                <View style={{ backgroundColor: '#f5f5f5', borderRadius: '20px', padding: '8px 12px' }}>
-                  <Text style={{ fontSize: '13px', color: '#374151' }}>给我一些鼓励吧~</Text>
+                <View 
+                  style={{ backgroundColor: '#6366f1', borderRadius: '20px', padding: '8px 12px' }}
+                  onClick={() => { setAiInput('我应该如何调整我的计划？'); }}
+                >
+                  <Text style={{ fontSize: '13px', color: '#fff' }}>📋 调整计划</Text>
+                </View>
+                <View 
+                  style={{ backgroundColor: '#ec4899', borderRadius: '20px', padding: '8px 12px' }}
+                  onClick={() => { setAiInput('请分析我目前的进度和表现'); }}
+                >
+                  <Text style={{ fontSize: '13px', color: '#fff' }}>📊 分析进度</Text>
                 </View>
               </View>
             </View>
