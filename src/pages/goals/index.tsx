@@ -514,7 +514,7 @@ const GoalsPage: FC = () => {
               <Text className="block text-xl font-bold text-orange-500 mt-1">
                 {Math.max(...goals.map(g => g.streakDays || 0), 0)}
               </Text>
-              <Text className="text-xs text-slate-500">☀️ 最长阳光</Text>
+              <Text className="text-xs text-slate-500">最长连续</Text>
             </View>
             <View className="text-center">
               <Sprout size={24} color="#059669" />
