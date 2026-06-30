@@ -27,11 +27,15 @@ export class GoalsService {
     const now = new Date().toISOString()
     const { data, error } = await supabase.from('goals').insert({
       ...goalData,
+      status: 'active', // 新创建的目标状态为 active
+      completed_days: 0, // 初始累计天数为 0
+      streak_days: 0, // 初始连续天数为 0
       start_date: now,
       created_at: now,
       updated_at: now
     }).select().single()
     if (error) throw error
+    console.log('[GoalsService] 创建目标成功, status:', data?.status)
     return data
   }
 

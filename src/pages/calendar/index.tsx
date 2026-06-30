@@ -100,7 +100,24 @@ const CalendarPage: FC = () => {
       })
       console.log('目标列表:', goalsRes.data)
       if (goalsRes.data?.code === 200) {
-        setGoals(goalsRes.data?.data?.goals || [])
+        // 后端返回的数据直接在 data 字段中（数组），需要转换字段名
+        const rawGoals = goalsRes.data?.data || []
+        // 将 snake_case 转换为 camelCase
+        const convertedGoals = rawGoals.map((g: any) => ({
+          id: g.id,
+          name: g.name,
+          description: g.description || '',
+          category: g.category,
+          seedType: g.seed_type || 'apple', // snake_case → camelCase
+          difficulty: g.difficulty || 'medium',
+          completedDays: g.completed_days || 0, // snake_case → camelCase
+          streakDays: g.streak_days || 0, // snake_case → camelCase
+          targetDays: g.target_days || 21, // snake_case → camelCase
+          status: g.status || 'active',
+          createdAt: g.created_at // snake_case → camelCase
+        }))
+        console.log('转换后的目标列表:', convertedGoals)
+        setGoals(convertedGoals)
       }
     } catch (error) {
       console.error('加载失败:', error)
