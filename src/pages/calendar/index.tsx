@@ -502,6 +502,15 @@ const CalendarPage: FC = () => {
           <Text className="text-xl">👋</Text>
           <Text className="text-lg font-semibold text-slate-800">小园丁</Text>
         </View>
+        {/* AI助手入口 */}
+        <View
+          className="flex items-center justify-center w-10 h-10 rounded-full bg-gradient-to-r from-violet-100 to-purple-100 border border-violet-200"
+          onClick={() => {
+            Taro.navigateTo({ url: '/pages/ai/index' })
+          }}
+        >
+          <Text className="text-lg">✨</Text>
+        </View>
       </View>
 
       {/* 阳光（连续打卡）& 累计（总打卡天数）分开展示 */}

@@ -32,12 +32,6 @@ export default defineAppConfig({
         selectedIconPath: './assets/tabbar/sprout-active.png'
       },
       {
-        pagePath: 'pages/ai/index',
-        text: 'AI助手',
-        iconPath: './assets/tabbar/sparkles.png',
-        selectedIconPath: './assets/tabbar/sparkles-active.png'
-      },
-      {
         pagePath: 'pages/stats/index',
         text: '成长',
         iconPath: './assets/tabbar/chart-bar-big.png',
