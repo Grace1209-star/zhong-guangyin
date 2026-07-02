@@ -1,4 +1,4 @@
-import { Controller, Get } from '@nestjs/common'
+import { Controller, Get, Query } from '@nestjs/common'
 import { StatsService } from './stats.service'
 
 @Controller('stats')
@@ -26,6 +26,19 @@ export class StatsController {
       code: 200,
       msg: 'success',
       data: progress
+    }
+  }
+
+  @Get('heatmap')
+  async getHeatmap(@Query('months') months?: string) {
+    console.log('[StatsController] GET /api/stats/heatmap?months=' + (months || '12'))
+    const monthsNum = Math.max(1, Math.min(24, parseInt(months || '12', 10) || 12))
+    const heatmap = await this.statsService.getHeatmapData(monthsNum)
+    console.log('[StatsController] 热力图数据天数:', Object.keys(heatmap).length)
+    return {
+      code: 200,
+      msg: 'success',
+      data: { heatmap }
     }
   }
 }

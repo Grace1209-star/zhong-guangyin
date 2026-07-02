@@ -3,14 +3,14 @@ export default defineAppConfig({
     'pages/intro/index',
     'pages/calendar/index',
     'pages/goals/index',
-    'pages/ai/index',
     'pages/stats/index',
-    'pages/fruits/index'
+    'pages/fruits/index',
+    'pages/poster/index'
   ],
   window: {
     backgroundTextStyle: 'light',
     navigationBarBackgroundColor: '#f8fafc',
-    navigationBarTitleText: '花园日记',
+    navigationBarTitleText: '种光阴',
     navigationBarTextStyle: 'black'
   },
   tabBar: {

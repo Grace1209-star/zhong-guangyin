@@ -45,12 +45,17 @@ export class CheckInsController {
   @Post()
   async createCheckIn(@Body() body: NewCheckIn) {
     console.log('[CheckInsController] POST /api/checkins, body:', body)
-    const checkIn = await this.checkInsService.create(body)
-    console.log('[CheckInsController] 打卡成功:', checkIn)
-    return {
-      code: 200,
-      msg: 'success',
-      data: checkIn
+    try {
+      const checkIn = await this.checkInsService.create(body)
+      console.log('[CheckInsController] 打卡成功:', checkIn)
+      return {
+        code: 200,
+        msg: 'success',
+        data: checkIn
+      }
+    } catch (error) {
+      console.error('[CheckInsController] 打卡失败:', error)
+      throw error
     }
   }
 }

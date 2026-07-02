@@ -149,6 +149,28 @@ export class StatsService {
     return count || 0
   }
 
+  async getHeatmapData(months: number = 12): Promise<Record<string, number>> {
+    const supabase = this.getClient()
+    const startDate = new Date()
+    startDate.setMonth(startDate.getMonth() - months)
+    const startDateStr = startDate.toISOString().split('T')[0]
+
+    const { data: allCheckIns } = await supabase
+      .from('check_ins')
+      .select('date')
+      .gte('date', startDateStr)
+      .order('date', { ascending: true })
+
+    if (!allCheckIns || allCheckIns.length === 0) return {}
+
+    const heatmap: Record<string, number> = {}
+    for (const checkIn of allCheckIns) {
+      heatmap[checkIn.date] = (heatmap[checkIn.date] || 0) + 1
+    }
+
+    return heatmap
+  }
+
   private async getMostCheckedCategory(): Promise<string> {
     const supabase = this.getClient()
     const { data: allCheckIns } = await supabase.from('check_ins').select('goal_id')

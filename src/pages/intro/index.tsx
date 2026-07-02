@@ -31,7 +31,7 @@ const IntroPage: FC = () => {
     <View className="min-h-screen bg-gradient-to-b from-emerald-50 via-teal-50 to-white p-6">
       {/* 顶部：产品名称 + Slogan */}
       <View className="text-center mb-8 pt-8">
-        <Text className="block text-3xl font-bold text-emerald-600 mb-4">果园日记 🌱</Text>
+        <Text className="block text-3xl font-bold text-emerald-600 mb-4">种光阴 🌱</Text>
         <Text className="block text-lg text-slate-600">种一棵果树，等更好的自己</Text>
       </View>
 
@@ -39,7 +39,7 @@ const IntroPage: FC = () => {
       <Card className="mb-6 border-0 shadow-lg bg-white bg-opacity-80">
         <CardContent className="p-6">
           <Text className="block text-base text-slate-700 leading-relaxed text-center">
-            果园日记是一款治愈系打卡小程序。{'\n'}
+            种光阴是一款治愈系打卡小程序。{'\n'}
             把你的目标变成一棵果树，每天浇水打卡，{'\n'}
             看着它从种子发芽长大、开花结果。{'\n'}
             当果实成熟，收获的不仅是水果，{'\n'}

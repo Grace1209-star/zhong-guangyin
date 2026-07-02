@@ -58,7 +58,6 @@ export class GoalsController {
       seed_type: body.seedType || body.seed_type || 'apple',
       difficulty: body.difficulty || body.difficulty || 'medium',
       target_days: body.targetDays || body.target_days || 21,
-      user_id: body.user_id || 'default_user'
     }
     const goal = await this.goalsService.create(dbData)
     console.log('[GoalsController] 创建目标成功:', goal)

@@ -17,7 +17,7 @@ export class CheckInsService {
 
   async findAll(limit?: number): Promise<CheckIn[]> {
     const supabase = this.getClient()
-    let query = supabase.from('check_in').select('*').order('created_at', { ascending: false })
+    let query = supabase.from('check_ins').select('*').order('created_at', { ascending: false })
     if (limit) {
       const { data, error } = await query.limit(limit)
       if (error) throw error
@@ -30,20 +30,20 @@ export class CheckInsService {
 
   async findByDate(date: string): Promise<CheckIn[]> {
     const supabase = this.getClient()
-    const { data, error } = await supabase.from('check_in').select('*').eq('date', date)
+    const { data, error } = await supabase.from('check_ins').select('*').eq('date', date)
     if (error) throw error
     return data || []
   }
 
   async findByGoalId(goalId: number): Promise<CheckIn[]> {
     const supabase = this.getClient()
-    const { data, error } = await supabase.from('check_in').select('*').eq('goal_id', goalId)
+    const { data, error } = await supabase.from('check_ins').select('*').eq('goal_id', goalId)
     if (error) throw error
     return data || []
   }
 
   // 打卡并更新进度
-  async create(checkInData: NewCheckIn): Promise<{ checkIn: CheckIn; goal: any; completed: boolean; streakReset: boolean }> {
+  async create(checkInData: NewCheckIn): Promise<{ checkIn: CheckIn; goal: any; completed: boolean; streakReset: boolean; graceRecovery?: boolean; recoveryType?: string | null; rewardApplied?: string | null }> {
     const supabase = this.getClient()
     
     // 自动添加今天的日期（YYYY-MM-DD格式）
@@ -63,22 +63,25 @@ export class CheckInsService {
     const now = new Date().toISOString()
     
     // 获取目标名称
+    console.log('[CheckInsService] 查找目标 ID:', checkInData.goal_id)
     const goalInfo = await this.goalsService.findById(checkInData.goal_id!)
+    console.log('[CheckInsService] 目标信息:', goalInfo?.name)
     if (!goalInfo) {
       throw new Error('目标不存在')
     }
     
-    const { data: result, error } = await supabase.from('check_in').insert({
+    console.log('[CheckInsService] 正在插入打卡记录:', { goal_id: checkInData.goal_id, date })
+
+    const { data: result, error } = await supabase.from('check_ins').insert({
       goal_id: checkInData.goal_id!,
-      goal_name: goalInfo.name,
       date: date,
       created_at: now
     }).select().single()
 
     if (error) throw error
     
-    // 更新目标的进度（累计天数 + 连续天数）
-    const { goal, completed, streakReset } = await this.goalsService.updateProgressAfterCheckIn(checkInData.goal_id)
+    // 更新目标的进度（累计天数 + 连续天数 + 断签策略）
+    const { goal, completed, streakReset, graceRecovery, recoveryType, rewardApplied } = await this.goalsService.updateProgressAfterCheckIn(checkInData.goal_id)
     
     // 如果目标完成，收获果实
     if (completed && goal) {
@@ -98,17 +101,20 @@ export class CheckInsService {
       streakDays: goal?.streak_days,
       totalCheckins: goal?.total_checkins,
       completed,
-      streakReset
+      streakReset,
+      graceRecovery,
+      recoveryType,
+      rewardApplied
     })
 
-    return { checkIn: result, goal, completed, streakReset }
+    return { checkIn: result, goal, completed, streakReset, graceRecovery, recoveryType, rewardApplied }
   }
 
   // 计算全局连续打卡天数（所有目标合计）
   async calculateGlobalStreak(): Promise<number> {
     const supabase = this.getClient()
     const { data: allCheckIns, error } = await supabase
-      .from('check_in')
+      .from('check_ins')
       .select('date')
       .order('date', { ascending: false })
     
@@ -149,7 +155,7 @@ export class CheckInsService {
     
     // 总打卡数
     const { count: totalCheckIns, error: countError } = await supabase
-      .from('check_in')
+      .from('check_ins')
       .select('*', { count: 'exact', head: true })
     
     if (countError) throw countError
@@ -158,7 +164,7 @@ export class CheckInsService {
     
     // 最多打卡的目标
     const { data: groupedData, error: groupError } = await supabase
-      .from('check_in')
+      .from('check_ins')
       .select('goal_id, goal_name')
     
     if (groupError) throw groupError

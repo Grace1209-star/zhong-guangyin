@@ -14,6 +14,15 @@ export interface SeedType {
   description: string
 }
 
+// 结构化解锁进度
+export interface UnlockProgress {
+  canUnlock: boolean
+  progress: number       // 数值进度，如 5
+  total: number          // 目标值，如 7
+  unit: string           // 单位: "天连续" | "天累计" | "颗收获" | "个目标"
+  displayText: string    // 拼接文本: "5/7 天连续" (兼容旧接口)
+}
+
 // 基础种子（默认解锁）
 export const BASIC_SEEDS: SeedType[] = [
   { id: 'apple', type: 'apple', name: '苹果', emoji: '🍎', rarity: 'basic', unlockCondition: '默认解锁', unlockDescription: '基础种子，默认解锁', description: '最常见的水果，适合初学者' },
@@ -151,6 +160,7 @@ export interface UnlockState {
   totalCheckInDays: number     // 累计打卡天数
   completedGoals: number       // 完成的目标数量
   easterEggSeeds: string[]     // 已获得的彩蛋种子列表
+  newlyUnlocked: string[]      // 新解锁的种子列表（用于 NEW 角标）
 }
 
 // 本地存储key
@@ -163,7 +173,8 @@ export const DEFAULT_UNLOCK_STATE: UnlockState = {
   maxContinuousDays: 0,
   totalCheckInDays: 0,
   completedGoals: 0,
-  easterEggSeeds: []
+  easterEggSeeds: [],
+  newlyUnlocked: []
 }
 
 // 获取解锁状态
@@ -313,16 +324,19 @@ export const checkAllSeedUnlocks = (
 // 解锁种子并保存状态
 export const unlockSeeds = (seeds: SeedType[], currentState: UnlockState): UnlockState => {
   const newUnlockedSeeds = [...currentState.unlockedSeeds]
+  const newlyUnlockedTypes: string[] = []
   
   for (const seed of seeds) {
     if (!newUnlockedSeeds.includes(seed.type)) {
       newUnlockedSeeds.push(seed.type)
+      newlyUnlockedTypes.push(seed.type)
     }
   }
   
   const newState: UnlockState = {
     ...currentState,
-    unlockedSeeds: newUnlockedSeeds
+    unlockedSeeds: newUnlockedSeeds,
+    newlyUnlocked: newlyUnlockedTypes
   }
   
   saveUnlockState(newState)
@@ -333,4 +347,76 @@ export const unlockSeeds = (seeds: SeedType[], currentState: UnlockState): Unloc
 export const getSeedEmoji = (seedType: string): string => {
   const seed = ALL_SEEDS.find(s => s.type === seedType)
   return seed?.emoji || '🍎'
+}
+
+// ==================== P1-5 模糊提示新增 ====================
+
+// 神秘提示映射（传说/彩蛋种子在未解锁时显示的文案）
+export const MYSTERY_HINTS: Record<string, string> = {
+  '完成10个目标': '很遥远的目标...',
+  '累计打卡100天': '需要恒久的坚持...',
+  '连续打卡100天': '传说中的成就...',
+  '完成21天目标×5': '需要完成多个周期...',
+}
+
+// 获取种子的神秘提示文案
+export const getMysteryHint = (seed: SeedType): string => {
+  return MYSTERY_HINTS[seed.unlockCondition] || seed.unlockDescription
+}
+
+// 获取种子影子 CSS filter（仅应用于 emoji 元素）
+export const getSeedShadowFilter = (rarity: string): string => {
+  switch (rarity) {
+    case 'advanced': return 'grayscale(1) brightness(1.8)'
+    case 'rare': return 'grayscale(1) brightness(1.5) blur(2px)'
+    case 'legendary': return 'grayscale(1) brightness(1.2) blur(4px)'
+    default: return 'grayscale(1) brightness(1.8)'
+  }
+}
+
+// 解析 unlockCondition 字符串，返回结构化 UnlockProgress
+export const getUnlockProgress = (
+  seed: SeedType,
+  state: UnlockState
+): UnlockProgress => {
+  const c = seed.unlockCondition
+  const base = { canUnlock: false, progress: 0, total: 0, unit: '', displayText: '' }
+
+  if (c === '默认解锁') return { ...base, canUnlock: true, displayText: '已解锁' }
+
+  if (c.includes('连续打卡')) {
+    const m = c.match(/连续打卡≥(\d+)天/)
+    if (m) {
+      const total = parseInt(m[1])
+      const progress = Math.min(state.maxContinuousDays, total)
+      return { ...base, canUnlock: progress >= total, progress, total, unit: '天连续', displayText: `${progress}/${total} 天连续` }
+    }
+  }
+  if (c.includes('累计打卡')) {
+    const m = c.match(/累计打卡≥(\d+)天/)
+    if (m) {
+      const total = parseInt(m[1])
+      const progress = Math.min(state.totalCheckInDays, total)
+      return { ...base, canUnlock: progress >= total, progress, total, unit: '天累计', displayText: `${progress}/${total} 天累计` }
+    }
+  }
+  if (c.includes('累计收获')) {
+    const m = c.match(/累计收获≥(\d+)颗/)
+    if (m) {
+      const total = parseInt(m[1])
+      const progress = Math.min(state.totalHarvests, total)
+      return { ...base, canUnlock: progress >= total, progress, total, unit: '颗收获', displayText: `${progress}/${total} 颗收获` }
+    }
+  }
+  // 特殊条件如"完成10个目标"
+  if (c.includes('完成') && c.includes('个目标')) {
+    const m = c.match(/完成(\d+)个/)
+    if (m) {
+      const total = parseInt(m[1])
+      const progress = Math.min(state.completedGoals, total)
+      return { ...base, canUnlock: progress >= total, progress, total, unit: '个目标', displayText: `${progress}/${total} 个目标` }
+    }
+  }
+  // 兜底
+  return { ...base, canUnlock: false, progress: 0, total: 0, unit: '', displayText: c }
 }

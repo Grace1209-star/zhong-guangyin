@@ -1,14 +1,14 @@
 import { View, Text } from '@tarojs/components'
 import Taro, { useLoad, useDidShow } from '@tarojs/taro'
 import { useState } from 'react'
-import { Network } from '@/network'
 import { Card, CardContent } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Badge } from '@/components/ui/badge'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
-import { Trophy, Star, CalendarDays, RefreshCw } from 'lucide-react-taro'
+import { Trophy, Star, CalendarDays, RefreshCw, Share2 } from 'lucide-react-taro'
 import type { FC } from 'react'
+import { ALL_SEEDS } from '@/config/seed-unlock'
 
 interface Fruit {
   id: number
@@ -29,6 +29,35 @@ interface Seed {
   color: string
 }
 
+// ==================== 本地存储工具 ====================
+const GOALS_KEY = 'local_goals'
+
+const readLocalGoals = (): any[] => {
+  try {
+    const raw = Taro.getStorageSync(GOALS_KEY)
+    if (!raw || !Array.isArray(raw)) return []
+    return raw
+  } catch {
+    return []
+  }
+}
+
+const writeLocalGoals = (list: any[]) => {
+  try {
+    Taro.setStorageSync(GOALS_KEY, list)
+  } catch (e) {
+    console.error('保存本地目标失败:', e)
+  }
+}
+
+const seedColorByRarity: Record<string, string> = {
+  basic: '#10b981',
+  advanced: '#3b82f6',
+  rare: '#8b5cf6',
+  legendary: '#f59e0b',
+  easter: '#ec4899',
+}
+
 const FruitsPage: FC = () => {
   const [fruits, setFruits] = useState<Fruit[]>([])
   const [seeds, setSeeds] = useState<Seed[]>([])
@@ -46,32 +75,44 @@ const FruitsPage: FC = () => {
     loadFruits()
   })
 
-  const loadSeeds = async () => {
-    try {
-      const res = await Network.request({
-        url: '/api/goals/seeds',
-        method: 'GET'
-      })
-      if (res.data?.code === 200) {
-        setSeeds(res.data.data || [])
-      }
-    } catch (error) {
-      console.error('加载种子类型失败:', error)
-    }
+  // 从 ALL_SEEDS 本地静态生成种子列表
+  const loadSeeds = () => {
+    const list: Seed[] = ALL_SEEDS.map(s => ({
+      type: s.type,
+      name: s.name,
+      emoji: s.emoji,
+      color: seedColorByRarity[s.rarity] || '#10b981',
+    }))
+    setSeeds(list)
   }
 
-  const loadFruits = async () => {
+  // 从 local_goals 中提取 status === 'completed' 的目标作为果实
+  const loadFruits = () => {
     setLoading(true)
     try {
-      const res = await Network.request({
-        url: '/api/fruits',
-        method: 'GET'
-      })
-      console.log('果实列表:', res.data)
-      
-      if (res.data?.code === 200) {
-        setFruits(res.data.data || [])
-      }
+      const goals = readLocalGoals()
+      const completed: Fruit[] = goals
+        .filter((g: any) => g.status === 'completed')
+        .sort((a: any, b: any) => {
+          const aTime = a.lastCheckinDate ? new Date(a.lastCheckinDate).getTime() : 0
+          const bTime = b.lastCheckinDate ? new Date(b.lastCheckinDate).getTime() : 0
+          return bTime - aTime
+        })
+        .map((g: any, idx: number) => {
+          const seed = ALL_SEEDS.find(s => s.type === (g.seedType || 'apple'))
+          return {
+            id: idx + 1,
+            goalId: g.id,
+            goalName: g.name || '未命名',
+            seedType: g.seedType || 'apple',
+            seedName: seed?.name || '苹果',
+            seedEmoji: seed?.emoji || '🍎',
+            completedDays: g.completedDays || 0,
+            achievedAt: g.lastCheckinDate || g.createdAt || new Date().toISOString(),
+            canReplant: true,
+          }
+        })
+      setFruits(completed)
     } catch (error) {
       console.error('加载果实失败:', error)
     } finally {
@@ -79,27 +120,43 @@ const FruitsPage: FC = () => {
     }
   }
 
+  // 轮回种植：复用本地存储流程，复制原目标创建一条新目标
   const handleReplant = async (fruit: Fruit, newSeedType?: string) => {
     setReplanting(true)
     try {
-      const res = await Network.request({
-        url: `/api/fruits/${fruit.id}/replant`,
-        method: 'POST',
-        data: {
-          newSeedType: newSeedType || fruit.seedType
-        }
-      })
-      
-      if (res.data?.code === 200) {
-        Taro.showToast({ title: '新一轮播种成功！', icon: 'success' })
-        setReplantDialogOpen(false)
-        setSelectedFruit(null)
-        loadFruits()
-        // 切换到目标页面
-        setTimeout(() => {
-          Taro.switchTab({ url: '/pages/goals/index' })
-        }, 1500)
+      const current = readLocalGoals()
+      const original = current.find((g: any) => g.id === fruit.goalId)
+      if (!original) {
+        Taro.showToast({ title: '原目标已不存在', icon: 'none' })
+        return
       }
+      const seedType = newSeedType || fruit.seedType
+      const seed = ALL_SEEDS.find(s => s.type === seedType)
+      const newGoal = {
+        ...original,
+        id: Date.now(),
+        seedType,
+        name: original.name,
+        completedDays: 0,
+        streakDays: 0,
+        status: 'active',
+        createdAt: new Date().toISOString(),
+        lastCheckinDate: null,
+        streakStatus: 'active',
+        freezeStreak: 0,
+      }
+      const next = [newGoal, ...current]
+      writeLocalGoals(next)
+      setFruits([]) // 立即清空，让 loadFruits 重新读
+      Taro.showToast({ title: '新一轮播种成功！', icon: 'success' })
+      setReplantDialogOpen(false)
+      setSelectedFruit(null)
+      loadFruits()
+      // 切换到目标页面
+      setTimeout(() => {
+        Taro.switchTab({ url: '/pages/goals/index' })
+      }, 1500)
+      void seed // 引用一下避免 lint 警告
     } catch (error) {
       console.error('轮回种植失败:', error)
       Taro.showToast({ title: '操作失败', icon: 'error' })
@@ -167,6 +224,21 @@ const FruitsPage: FC = () => {
           </View>
         </CardContent>
       </Card>
+
+      {/* 分享果园按钮 */}
+      {fruits.length > 0 && (
+        <View className="mb-4">
+          <Button
+            className="w-full bg-gradient-to-r from-emerald-400 to-emerald-500 text-white py-3 rounded-xl shadow-sm active:scale-95 transition-transform"
+            onClick={() => Taro.navigateTo({ url: '/pages/poster/index' })}
+          >
+            <View className="flex items-center justify-center gap-2">
+              <Share2 size={18} color="#ffffff" />
+              <Text className="font-medium">分享我的果园</Text>
+            </View>
+          </Button>
+        </View>
+      )}
 
       {/* 果实列表 */}
       {fruits.length === 0 ? (
